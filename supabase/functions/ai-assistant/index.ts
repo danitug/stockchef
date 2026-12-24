@@ -333,19 +333,11 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const geminiApiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
+    const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    let geminiApiKey = Deno.env.get("GEMINI_API_KEY")?.trim() || "";
 
     if (!supabaseUrl || !supabaseAnonKey) {
       return jsonResponse({ error: "Configuração do Supabase em falta." }, 500);
-    }
-    if (!geminiApiKey) {
-      return jsonResponse(
-        {
-          error:
-            "Chave GEMINI_API_KEY ainda não configurada nos Edge Function Secrets do Supabase.",
-        },
-        500
-      );
     }
 
     const body = (await req.json()) as RequestBody;
@@ -369,6 +361,28 @@ Deno.serve(async (req: Request) => {
       await supabaseClient.auth.getUser();
     if (userErr || !userData?.user) {
       return jsonResponse({ error: "Não autenticado." }, 401);
+    }
+
+    if (!geminiApiKey && supabaseServiceRoleKey) {
+      const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey);
+      const { data: secretRow } = await adminClient
+        .from("app_secrets")
+        .select("value")
+        .eq("key", "GEMINI_API_KEY")
+        .maybeSingle();
+      if (secretRow?.value) {
+        geminiApiKey = String(secretRow.value).trim();
+      }
+    }
+
+    if (!geminiApiKey) {
+      return jsonResponse(
+        {
+          error:
+            "Chave GEMINI_API_KEY não encontrada (nem em Secrets nem em app_secrets).",
+        },
+        500
+      );
     }
 
     const moduleKeys = ["stockchef", "lv", "formacoes", "planta"] as const;
