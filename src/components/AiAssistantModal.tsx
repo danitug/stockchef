@@ -180,7 +180,17 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
       });
 
       if (error) {
-        throw new Error(error.message || 'Erro ao contactar o Assistente IA.');
+        let detailed = error.message || 'Erro ao contactar o Assistente IA.';
+        const ctx = (error as { context?: Response }).context;
+        if (ctx && typeof ctx.json === 'function') {
+          try {
+            const errJson = (await ctx.json()) as { error?: string };
+            if (errJson?.error) detailed = errJson.error;
+          } catch {
+            // Keep default error message
+          }
+        }
+        throw new Error(detailed);
       }
       if (data?.error) {
         throw new Error(String(data.error));

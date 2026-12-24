@@ -261,8 +261,8 @@ async function callGemini(
   apiKey: string,
   payload: Record<string, unknown>
 ): Promise<{ text: string; model: string }> {
-  const model = "gemini-2.5-flash";
-  const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  const errors: string[] = [];
 
   const attempt = async (url: string, headers: Record<string, string>) => {
     const res = await fetch(url, {
@@ -277,44 +277,55 @@ async function callGemini(
     return { res, raw };
   };
 
-  let { res, raw } = await attempt(primaryUrl, { "x-goog-api-key": apiKey });
+  for (const model of models) {
+    const endpoints = apiKey.startsWith("AQ.")
+      ? [
+          {
+            label: `vertex:${model}`,
+            url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            headers: {} as Record<string, string>,
+          },
+          {
+            label: `aistudio:${model}`,
+            url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            headers: {} as Record<string, string>,
+          },
+        ]
+      : [
+          {
+            label: `aistudio:${model}`,
+            url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+            headers: { "x-goog-api-key": apiKey },
+          },
+        ];
 
-  // Fallback para chaves AQ.* no endpoint Vertex AI Express se o endpoint AI Studio rejeitar
-  if (!res.ok && [401, 403, 404].includes(res.status) && apiKey.startsWith("AQ.")) {
-    const vertexUrl = `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`;
-    const retry = await attempt(vertexUrl, {});
-    if (retry.res.ok) {
-      res = retry.res;
-      raw = retry.raw;
-    } else {
-      throw new Error(
-        `Gemini API (${res.status}) / Vertex (${retry.res.status}): ${retry.raw.slice(0, 300)}`
-      );
+    for (const ep of endpoints) {
+      const { res, raw } = await attempt(ep.url, ep.headers);
+      if (res.ok) {
+        const data = JSON.parse(raw) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+        };
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const text = parts
+          .map((p) => p.text || "")
+          .join("")
+          .trim();
+
+        if (!text) {
+          throw new Error(
+            "A IA devolveu uma resposta vazia. Tenta reformular a pergunta."
+          );
+        }
+        return { text, model };
+      }
+
+      errors.push(`${ep.label} (${res.status}): ${raw.slice(0, 220)}`);
     }
   }
 
-  if (!res.ok) {
-    throw new Error(`Gemini API erro (${res.status}): ${raw.slice(0, 300)}`);
-  }
-
-  const data = JSON.parse(raw) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-  const parts = data.candidates?.[0]?.content?.parts || [];
-  const text = parts
-    .map((p) => p.text || "")
-    .join("")
-    .trim();
-
-  if (!text) {
-    throw new Error("A IA devolveu uma resposta vazia. Tenta reformular a pergunta.");
-  }
-
-  return { text, model };
+  throw new Error(errors.join(" | "));
 }
 
 Deno.serve(async (req: Request) => {
@@ -489,6 +500,7 @@ Deno.serve(async (req: Request) => {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Erro interno no assistente IA.";
+    console.error("[ai-assistant] error:", message);
     return jsonResponse({ error: message }, 500);
   }
 });
