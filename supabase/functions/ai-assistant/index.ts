@@ -35,12 +35,41 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+function linearRegressionProject(
+  points: Array<{ x: number; y: number }>,
+  targetX: number
+): number {
+  if (points.length === 0) return 0;
+  if (points.length === 1) return Math.max(0, points[0].y);
+  const n = points.length;
+  let sumX = 0;
+  let sumY = 0;
+  for (const pt of points) {
+    sumX += pt.x;
+    sumY += pt.y;
+  }
+  const meanX = sumX / n;
+  const meanY = sumY / n;
+  let num = 0;
+  let den = 0;
+  for (const pt of points) {
+    const dx = pt.x - meanX;
+    const dy = pt.y - meanY;
+    num += dx * dy;
+    den += dx * dx;
+  }
+  if (den === 0) return Math.max(0, meanY);
+  const slope = num / den;
+  const predicted = meanY - slope * meanX + slope * targetX;
+  return Number.isFinite(predicted) ? Math.max(0, predicted) : 0;
+}
+
 function summarizeDatabase(
   modules: Record<string, unknown>
 ): string {
   const sections: string[] = [];
 
-  // 1. StockChef
+  // 1. StockChef (com Lista de Compras e Alertas de Arcas calculados exatamente como na app)
   const sc = modules.stockchef as Record<string, unknown> | undefined;
   if (sc && Array.isArray(sc.profiles)) {
     const profiles = sc.profiles as Array<Record<string, unknown>>;
@@ -48,6 +77,8 @@ function summarizeDatabase(
       profiles.find((p) => p.id === sc.activeProfileId) || profiles[0];
     if (active) {
       const params = (active.params || {}) as Record<string, unknown>;
+      const vPico = Number(params.vPico ?? 20000);
+      const bufferCopa = Number(params.bufferCopa ?? 25);
       const containers = Array.isArray(active.containers)
         ? (active.containers as Array<Record<string, unknown>>)
         : [];
@@ -61,43 +92,152 @@ function summarizeDatabase(
         ? (active.sheets as Array<Record<string, unknown>>)
         : [];
 
-      const activeProducts = products
-        .filter((p) => p.ativo)
+      const activeProducts = products.filter((p) => Boolean(p.ativo));
+      const projByProductId: Record<
+        string,
+        {
+          nTotalRecipientes: number;
+          nTotalPistolas: number;
+          ocupacaoArcaPct: number;
+          vezesStockagem: number;
+          alertaArca: boolean;
+        }
+      > = {};
+
+      for (const p of activeProducts) {
+        const pid = String(p.id);
+        const pts: Array<{ x: number; y: number }> = [];
+        for (const s of sheets) {
+          const vendas = Number(s.vendas ?? 0);
+          const vals = (s.values || {}) as Record<string, Record<string, unknown>>;
+          const entry = vals[pid];
+          if (!entry || vendas <= 0) continue;
+          const rawVal =
+            p.sourceTable === "tabela1_ambientacao"
+              ? p.vagaMode === "1_vaga"
+                ? entry.pico1Vaga
+                : entry.pico2Vagas
+              : entry.maiorTurno;
+          if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+            pts.push({ x: vendas, y: rawVal });
+          }
+        }
+        const qPico = linearRegressionProject(pts, vPico);
+        const cap = Number(p.capacidadePorRecipiente ?? 0);
+        const rawOp = cap > 0 && qPico > 0 ? Math.ceil(qPico / cap) : 0;
+        const maxOp =
+          typeof p.maxOperacional === "number" && p.maxOperacional > 0
+            ? Math.floor(p.maxOperacional)
+            : null;
+        const nOp = maxOp !== null ? Math.min(rawOp, maxOp) : rawOp;
+        const buf = Math.max(
+          0,
+          p.bufferOverride !== null && p.bufferOverride !== undefined
+            ? Number(p.bufferOverride)
+            : bufferCopa
+        );
+        const nTotalRecipientes =
+          nOp > 0 ? Math.ceil(nOp * (1 + buf / 100)) : 0;
+        const nTotalPistolas =
+          Math.max(0, Math.floor(Number(p.postosAtivosLinha ?? 0))) +
+          Math.max(0, Math.floor(Number(p.reservaTrocaLavagem ?? 0)));
+        const fatorCaixa = Math.max(0.01, Number(p.sacosPorCaixa ?? 1));
+        const qSacos = qPico * fatorCaixa;
+        const capArca = Math.max(0.01, Number(p.capacidadeArca ?? 1));
+        const ocupacaoArcaPct = Math.round((qSacos / capArca) * 100);
+        const vezesStockagem = qSacos > 0 ? Math.ceil(qSacos / capArca) : 0;
+        const alertaArca = p.category === "congelado" && qSacos > capArca;
+
+        projByProductId[pid] = {
+          nTotalRecipientes,
+          nTotalPistolas,
+          ocupacaoArcaPct,
+          vezesStockagem,
+          alertaArca,
+        };
+      }
+
+      const containerSummary = containers.map((c) => {
+        const cid = String(c.id);
+        const necProd = activeProducts
+          .filter((p) => p.category === "recipiente" && String(p.containerId) === cid)
+          .reduce((sum, p) => sum + (projByProductId[String(p.id)]?.nTotalRecipientes || 0), 0);
+        const fixos = Math.max(0, Math.floor(Number(c.fixosLinha ?? 0)));
+        const totalNec = necProd + fixos;
+        const stockC = Math.max(0, Math.floor(Number(c.stockCaixas ?? 0)));
+        const stockT = Math.max(0, Math.floor(Number(c.stockTampas ?? 0)));
+        const usaTampa = Boolean(c.usaTampa);
+        const comprarC = Math.max(0, totalNec - stockC);
+        const comprarT = usaTampa ? Math.max(0, totalNec - stockT) : 0;
+        const pC = typeof c.precoUnitCaixa === "number" && c.precoUnitCaixa >= 0 ? c.precoUnitCaixa : 0;
+        const pT = usaTampa && typeof c.precoUnitTampa === "number" && c.precoUnitTampa >= 0 ? c.precoUnitTampa : 0;
+        const custo = Number((comprarC * pC + comprarT * pT).toFixed(2));
+        return {
+          nome: c.nome,
+          necessario: totalNec,
+          stockCaixas: stockC,
+          aComprarCaixas: comprarC,
+          ...(usaTampa ? { stockTampas: stockT, aComprarTampas: comprarT } : {}),
+          custoEstimado: custo,
+        };
+      });
+
+      const gunSummary = guns.map((g) => {
+        const gid = String(g.id);
+        const totalNec = activeProducts
+          .filter((p) => p.category === "pistola" && String(p.gunId) === gid)
+          .reduce((sum, p) => sum + (projByProductId[String(p.id)]?.nTotalPistolas || 0), 0);
+        const stock = Math.max(0, Math.floor(Number(g.stockAtual ?? 0)));
+        const comprar = Math.max(0, totalNec - stock);
+        const pU = typeof g.precoUnit === "number" && g.precoUnit >= 0 ? g.precoUnit : 0;
+        return {
+          nome: g.nome,
+          necessario: totalNec,
+          stockAtual: stock,
+          aComprar: comprar,
+          custoEstimado: Number((comprar * pU).toFixed(2)),
+        };
+      });
+
+      const shoppingContainers = containerSummary.filter(
+        (c) => c.aComprarCaixas > 0 || (c.aComprarTampas ?? 0) > 0
+      );
+      const shoppingGuns = gunSummary.filter((g) => g.aComprar > 0);
+      const totalCaixas = containerSummary.reduce((s, c) => s + c.aComprarCaixas, 0);
+      const totalTampas = containerSummary.reduce((s, c) => s + (c.aComprarTampas ?? 0), 0);
+      const totalPistolas = gunSummary.reduce((s, g) => s + g.aComprar, 0);
+      const custoTotal = Number(
+        (
+          containerSummary.reduce((s, c) => s + c.custoEstimado, 0) +
+          gunSummary.reduce((s, g) => s + g.custoEstimado, 0)
+        ).toFixed(2)
+      );
+
+      const freezerAlerts = activeProducts
+        .filter((p) => p.category === "congelado" && projByProductId[String(p.id)]?.alertaArca)
         .map((p) => ({
           nome: p.nome,
-          categoria: p.category,
-          unidade: p.unidade,
-          capacidadePorRecipiente: p.capacidadePorRecipiente,
-          capacidadeArca: p.capacidadeArca,
-          sacosPorCaixa: p.sacosPorCaixa,
-          maxOperacional: p.maxOperacional,
+          ocupacaoPct: projByProductId[String(p.id)].ocupacaoArcaPct,
+          vezesStockagem: projByProductId[String(p.id)].vezesStockagem,
         }));
 
       sections.push(
-        `## STOCKCHEF (Loja ativa: ${String(active.nome || "—")})`,
-        `Parâmetros: vendas pico €${String(params.vPico ?? "—")}, buffer copa ${String(params.bufferCopa ?? "—")}%`,
-        `Recipientes (${containers.length}): ${JSON.stringify(
-          containers.map((c) => ({
-            nome: c.nome,
-            fixosLinha: c.fixosLinha,
-            stockCaixas: c.stockCaixas,
-            stockTampas: c.stockTampas,
-            usaTampa: c.usaTampa,
-            precoCaixa: c.precoUnitCaixa,
-            precoTampa: c.precoUnitTampa,
-          }))
-        )}`,
-        `Pistolas (${guns.length}): ${JSON.stringify(
-          guns.map((g) => ({
-            nome: g.nome,
-            stockAtual: g.stockAtual,
-            precoUnit: g.precoUnit,
-          }))
-        )}`,
-        `Produtos ativos (${activeProducts.length}): ${JSON.stringify(activeProducts)}`,
-        `Folhas OCR (${sheets.length} dias): ${sheets
+        `## STOCKCHEF & LISTA DE COMPRAS (Loja ativa: ${String(active.nome || "—")})`,
+        `Parâmetros simulação: vendas pico €${vPico}, buffer copa ${bufferCopa}%, folhas OCR: ${sheets
           .map((s) => `${String(s.dataLabel || "—")} (€${String(s.vendas ?? 0)})`)
-          .join(", ")}`
+          .join(", ")}`,
+        `LISTA DE COMPRAS (Resumo): ${totalCaixas} caixas + ${totalTampas} tampas + ${totalPistolas} pistolas a comprar | Custo estimado total: €${custoTotal}`,
+        `Recipientes a comprar (${shoppingContainers.length}): ${
+          shoppingContainers.length > 0 ? JSON.stringify(shoppingContainers) : "Nenhum (stock suficiente)"
+        }`,
+        `Pistolas a comprar (${shoppingGuns.length}): ${
+          shoppingGuns.length > 0 ? JSON.stringify(shoppingGuns) : "Nenhuma (stock suficiente)"
+        }`,
+        `Todos os recipientes (stock vs necessário): ${JSON.stringify(containerSummary)}`,
+        `Todas as pistolas (stock vs necessário): ${JSON.stringify(gunSummary)}`,
+        `Alertas de arcas de congelados (${freezerAlerts.length}): ${
+          freezerAlerts.length > 0 ? JSON.stringify(freezerAlerts) : "Nenhum alerta"
+        }`
       );
     }
   }
