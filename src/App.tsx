@@ -7,6 +7,7 @@ import { TopBar } from './components/TopBar';
 import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
 import { AuthGate } from './components/AuthGate';
+import { isSupabaseConfigured } from './lib/supabaseClient';
 import { getLvOverdueCount } from './components/lv/lvHelpers';
 import { buildTrainingSuggestions } from './components/formacoes/formacoesHelpers';
 import { AppModuleKey } from './types';
@@ -25,6 +26,7 @@ const PlantaModule = lazy(() =>
     default: m.PlantaModule,
   }))
 );
+const AiAssistantModal = lazy(() => import('./components/AiAssistantModal'));
 
 const MODULE_LABELS: Record<AppModuleKey, string> = {
   stockchef: 'StockChef',
@@ -97,6 +99,7 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
   const [activeModule, setActiveModule] = useState<AppModuleKey>('stockchef');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const showToast = (type: ToastMessage['type'], text: string) => {
@@ -199,6 +202,9 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
           onSignOut={onSignOut}
           pendingSyncCount={pendingSyncCount}
           onRetrySync={retryPendingSaves}
+          onOpenAiAssistant={
+            isSupabaseConfigured ? () => setAiModalOpen(true) : undefined
+          }
         />
 
         {conflictedModules.length > 0 && (
@@ -330,6 +336,15 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
         onRename={renameProfile}
         onDelete={deleteProfile}
       />
+
+      {aiModalOpen && (
+        <Suspense fallback={null}>
+          <AiAssistantModal
+            isOpen={aiModalOpen}
+            onClose={() => setAiModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {toast && (
         <div className="no-print fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">

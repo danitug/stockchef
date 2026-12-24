@@ -12,6 +12,7 @@ import {
   RefreshCw,
   RotateCcw,
   Settings2,
+  Sparkles,
   Store,
   Sun,
   Upload,
@@ -37,6 +38,7 @@ interface TopBarProps {
   onSignOut?: (() => void) | null;
   pendingSyncCount?: number;
   onRetrySync?: () => void;
+  onOpenAiAssistant?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -57,6 +59,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSignOut,
   pendingSyncCount = 0,
   onRetrySync,
+  onOpenAiAssistant,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -266,6 +269,19 @@ export const TopBar: React.FC<TopBarProps> = ({
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Repor Dados de Origem</span>
+            </button>
+          )}
+
+          {/* AI Assistant */}
+          {onOpenAiAssistant && (
+            <button
+              type="button"
+              onClick={onOpenAiAssistant}
+              title="Abrir Assistente IA (BD + Fotos)"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span className="hidden sm:inline">Assistente IA</span>
             </button>
           )}
 
