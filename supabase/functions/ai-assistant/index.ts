@@ -18,11 +18,79 @@ interface ImageInput {
   data: string; // base64 without data: prefix
 }
 
+type AiScope = "auto" | "all" | "stockchef" | "lv" | "formacoes" | "planta";
+type ModuleKey = "stockchef" | "lv" | "formacoes" | "planta";
+
 interface RequestBody {
   question?: string;
   lojaKey?: string;
+  scope?: AiScope;
   history?: HistoryMessage[];
   images?: ImageInput[];
+}
+
+function normalizeForMatch(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function resolveTargetModules(
+  scope: AiScope | undefined,
+  question: string
+): ModuleKey[] {
+  if (
+    scope === "stockchef" ||
+    scope === "lv" ||
+    scope === "formacoes" ||
+    scope === "planta"
+  ) {
+    return [scope];
+  }
+  if (scope === "all") {
+    return ["stockchef", "lv", "formacoes", "planta"];
+  }
+
+  // Modo 'auto': deteta automaticamente quais os módulos necessários
+  const q = normalizeForMatch(question);
+  const picked = new Set<ModuleKey>();
+
+  if (
+    /\b(stock|compra|compras|caixa|caixas|tampa|tampas|pistola|pistolas|arca|arcas|congelad|ocr|venda|vendas|pico|recipiente|recipientes|tupperware|custo|preco|stockchef|buffer)\b/.test(
+      q
+    )
+  ) {
+    picked.add("stockchef");
+  }
+  if (
+    /\b(lv|volta|gerente|turno|anomalia|anomalias|passagem|nota|notas|kpi|kpis|r2p|rush|paralelo|objetivo|objetivos|checkpoint|checkpoints|limpeza|temperatura|pendente|pendentes)\b/.test(
+      q
+    )
+  ) {
+    picked.add("lv");
+  }
+  if (
+    /\b(formac|treino|treinar|treinador|equipa|matriz|presente|presentes|colaborador|colaboradores|funcionario|funcionarios|posto|postos|horario|horarios|escala|novo|novos|autonomo|inicial|competencia|competencias)\b/.test(
+      q
+    )
+  ) {
+    picked.add("formacoes");
+  }
+  if (
+    /\b(planta|mapa|zona|zonas|layout|camara|cozinha|copa|balneario|sala)\b/.test(
+      q
+    )
+  ) {
+    picked.add("planta");
+  }
+
+  if (picked.size > 0) {
+    return Array.from(picked);
+  }
+
+  // Fallback para perguntas genéricas ou fotos sem palavra-chave específica
+  return ["stockchef", "lv", "formacoes", "planta"];
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -477,6 +545,7 @@ Deno.serve(async (req: Request) => {
     const body = (await req.json()) as RequestBody;
     const question = (body.question || "").trim();
     const lojaKey = (body.lojaKey || "loja-principal").trim() || "loja-principal";
+    const scope = body.scope || "auto";
     const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
     const images = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
 
@@ -519,8 +588,8 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const moduleKeys = ["stockchef", "lv", "formacoes", "planta"] as const;
-    const moduleIds = moduleKeys.map((k) => `${lojaKey}:${k}`);
+    const targetModules = resolveTargetModules(scope, question);
+    const moduleIds = targetModules.map((k) => `${lojaKey}:${k}`);
 
     const { data: rows, error: dbErr } = await supabaseClient
       .from("loja_databases")
@@ -537,7 +606,7 @@ Deno.serve(async (req: Request) => {
     const modules: Record<string, unknown> = {};
     if (rows && rows.length > 0) {
       for (const row of rows) {
-        for (const k of moduleKeys) {
+        for (const k of targetModules) {
           if (row.id === `${lojaKey}:${k}`) {
             modules[k] = row.payload;
           }
@@ -552,7 +621,9 @@ Deno.serve(async (req: Request) => {
       if (legacy?.payload && typeof legacy.payload === "object") {
         const legModules = (legacy.payload as Record<string, unknown>).modules;
         if (legModules && typeof legModules === "object") {
-          Object.assign(modules, legModules as Record<string, unknown>);
+          for (const k of targetModules) {
+            modules[k] = (legModules as Record<string, unknown>)[k];
+          }
         }
       }
     }
@@ -619,7 +690,7 @@ Deno.serve(async (req: Request) => {
       },
     });
 
-    return jsonResponse({ answer: text, model });
+    return jsonResponse({ answer: text, model, loadedModules: targetModules });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Erro interno no assistente IA.";

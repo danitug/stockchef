@@ -20,11 +20,30 @@ interface FileAttachment {
   previewUrl?: string;
 }
 
+type AiScope = 'auto' | 'stockchef' | 'lv' | 'formacoes' | 'planta' | 'all';
+
+const SCOPE_OPTIONS: Array<{ key: AiScope; label: string }> = [
+  { key: 'auto', label: 'Auto' },
+  { key: 'stockchef', label: 'StockChef' },
+  { key: 'lv', label: 'LV' },
+  { key: 'formacoes', label: 'Formações' },
+  { key: 'planta', label: 'Planta' },
+  { key: 'all', label: 'Tudo' },
+];
+
+const MODULE_NAMES: Record<string, string> = {
+  stockchef: 'StockChef',
+  lv: 'LV',
+  formacoes: 'Formações',
+  planta: 'Planta',
+};
+
 interface ChatMessage {
   id: string;
   role: 'user' | 'model';
   text: string;
   attachments?: Array<{ kind: 'image' | 'pdf'; name: string; previewUrl?: string }>;
+  loadedModules?: string[];
   isError?: boolean;
 }
 
@@ -112,6 +131,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   onClose,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [scope, setScope] = useState<AiScope>('auto');
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -232,6 +252,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
         body: {
           question: userMessage.text,
           lojaKey: supabaseLojaKey,
+          scope,
           history: historyPayload,
           images: currentAttachments.map((a) => ({
             mimeType: a.mimeType,
@@ -258,12 +279,16 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
       }
 
       const answerText = String(data?.answer || '').trim();
+      const loadedModules = Array.isArray(data?.loadedModules)
+        ? (data.loadedModules as string[])
+        : undefined;
       setMessages((prev) => [
         ...prev,
         {
           id: `m-${Date.now()}`,
           role: 'model',
           text: answerText || 'Sem resposta do modelo.',
+          loadedModules,
         },
       ]);
     } catch (err) {
@@ -337,6 +362,30 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
               <X className="h-5 w-5" />
             </button>
           </div>
+        </div>
+
+        {/* Context Scope Selector */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50/80 px-4 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Contexto:
+          </span>
+          {SCOPE_OPTIONS.map((opt) => {
+            const active = scope === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setScope(opt.key)}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  active
+                    ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Messages */}
@@ -420,6 +469,17 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                     )}
                     {msg.text}
                   </div>
+                  {msg.role === 'model' &&
+                    !msg.isError &&
+                    msg.loadedModules &&
+                    msg.loadedModules.length > 0 && (
+                      <div className="mt-1.5 border-t border-slate-200/70 pt-1 text-[10px] text-slate-400 dark:border-slate-700/70 dark:text-slate-500">
+                        Lido:{' '}
+                        {msg.loadedModules
+                          .map((m) => MODULE_NAMES[m] || m)
+                          .join(' · ')}
+                      </div>
+                    )}
                 </div>
               </div>
             ))
