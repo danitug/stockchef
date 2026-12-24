@@ -261,68 +261,41 @@ async function callGemini(
   apiKey: string,
   payload: Record<string, unknown>
 ): Promise<{ text: string; model: string }> {
-  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
   const errors: string[] = [];
 
-  const attempt = async (url: string, headers: Record<string, string>) => {
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...headers,
       },
       body: JSON.stringify(payload),
     });
     const raw = await res.text();
-    return { res, raw };
-  };
 
-  for (const model of models) {
-    const endpoints = apiKey.startsWith("AQ.")
-      ? [
-          {
-            label: `vertex:${model}`,
-            url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-            headers: {} as Record<string, string>,
-          },
-          {
-            label: `aistudio:${model}`,
-            url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-            headers: {} as Record<string, string>,
-          },
-        ]
-      : [
-          {
-            label: `aistudio:${model}`,
-            url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-            headers: { "x-goog-api-key": apiKey },
-          },
-        ];
+    if (res.ok) {
+      const data = JSON.parse(raw) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+      };
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const text = parts
+        .map((p) => p.text || "")
+        .join("")
+        .trim();
 
-    for (const ep of endpoints) {
-      const { res, raw } = await attempt(ep.url, ep.headers);
-      if (res.ok) {
-        const data = JSON.parse(raw) as {
-          candidates?: Array<{
-            content?: { parts?: Array<{ text?: string }> };
-          }>;
-        };
-        const parts = data.candidates?.[0]?.content?.parts || [];
-        const text = parts
-          .map((p) => p.text || "")
-          .join("")
-          .trim();
-
-        if (!text) {
-          throw new Error(
-            "A IA devolveu uma resposta vazia. Tenta reformular a pergunta."
-          );
-        }
-        return { text, model };
+      if (!text) {
+        throw new Error(
+          "A IA devolveu uma resposta vazia. Tenta reformular a pergunta."
+        );
       }
-
-      errors.push(`${ep.label} (${res.status}): ${raw.slice(0, 220)}`);
+      return { text, model };
     }
+
+    errors.push(`${model} (${res.status}): ${raw.slice(0, 260)}`);
   }
 
   throw new Error(errors.join(" | "));
