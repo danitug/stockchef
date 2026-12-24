@@ -196,17 +196,27 @@ function summarizeDatabase(
 
     const staffSummary = staff.map((m) => {
       const skillsObj = (m.skills || {}) as Record<string, number>;
-      const mappedSkills: Record<string, number> = {};
+      const nonZero: string[] = [];
+      let allAtLeast2 = stations.length > 0;
+      const lvl3: string[] = [];
       for (const st of stations) {
         const sid = String(st.id);
-        mappedSkills[stationNameById[sid]] = Number(skillsObj[sid] ?? 0);
+        const val = Number(skillsObj[sid] ?? 0);
+        if (val < 2) allAtLeast2 = false;
+        if (val === 3) lvl3.push(stationNameById[sid]);
+        if (val > 0) nonZero.push(`${stationNameById[sid]}=${val}`);
       }
-      return {
-        nome: m.nome,
-        novo: Boolean(m.novoNaEquipa),
-        presenteHoje: presentIds.has(String(m.id)),
-        niveis: mappedSkills,
-      };
+      const tags = [
+        m.novoNaEquipa ? "Novo" : "",
+        presentIds.has(String(m.id)) ? "Presente" : "",
+      ]
+        .filter(Boolean)
+        .join(",");
+      const tagStr = tags ? ` [${tags}]` : "";
+      if (allAtLeast2) {
+        return `${String(m.nome)}${tagStr}: todos>=2${lvl3.length ? ` (Treinador: ${lvl3.join(", ")})` : ""}`;
+      }
+      return `${String(m.nome)}${tagStr}: ${nonZero.length ? nonZero.join(", ") : "todos=0"}`;
     });
 
     const initialPending = initialPlans.map((p) => {
@@ -234,10 +244,10 @@ function summarizeDatabase(
         .filter((m) => presentIds.has(String(m.id)))
         .map((m) => String(m.nome))
         .join(", ") || "nenhum selecionado"}`,
-      `Equipa e matriz (${staff.length}): ${JSON.stringify(staffSummary)}`,
+      `Equipa (${staff.length}):\n${staffSummary.join("\n")}`,
       `Formação Inicial pendente: ${JSON.stringify(initialPending)}`,
-      `Últimas sessões (${Math.min(history.length, 15)} de ${history.length}): ${JSON.stringify(
-        history.slice(0, 15)
+      `Últimas sessões (${Math.min(history.length, 10)} de ${history.length}): ${JSON.stringify(
+        history.slice(0, 10)
       )}`
     );
   }
@@ -261,7 +271,7 @@ async function callGemini(
   apiKey: string,
   payload: Record<string, unknown>
 ): Promise<{ text: string; model: string }> {
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
   const errors: string[] = [];
 
   for (const model of models) {
@@ -464,8 +474,8 @@ Deno.serve(async (req: Request) => {
       systemInstruction,
       contents,
       generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 2048,
+        temperature: 0.2,
+        maxOutputTokens: 1200,
       },
     });
 

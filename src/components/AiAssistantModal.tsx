@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  FileText,
   ImagePlus,
   Loader2,
   Send,
@@ -10,19 +11,20 @@ import {
 } from 'lucide-react';
 import { supabase, supabaseLojaKey } from '../lib/supabaseClient';
 
-interface ImageAttachment {
+interface FileAttachment {
   id: string;
   name: string;
+  kind: 'image' | 'pdf';
   mimeType: string;
   data: string; // base64 without data: prefix
-  previewUrl: string;
+  previewUrl?: string;
 }
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'model';
   text: string;
-  images?: string[]; // previewUrls for UI only
+  attachments?: Array<{ kind: 'image' | 'pdf'; name: string; previewUrl?: string }>;
   isError?: boolean;
 }
 
@@ -31,17 +33,18 @@ interface AiAssistantModalProps {
   onClose: () => void;
 }
 
-const MAX_IMAGES = 4;
-const MAX_IMAGE_DIM = 1280;
+const MAX_FILES = 4;
+const MAX_IMAGE_DIM = 1024;
+const MAX_PDF_BYTES = 6 * 1024 * 1024; // 6 MB
 
 const QUICK_PROMPTS = [
   'Quem devo meter em formação hoje?',
   'Anomalias e notas pendentes da LV',
   'Resumo do stock e compras',
-  'Analisar foto enviada',
+  'Anexar foto ou PDF para analisar',
 ];
 
-async function compressImageForAi(file: File): Promise<ImageAttachment> {
+async function compressImageForAi(file: File): Promise<FileAttachment> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -66,12 +69,13 @@ async function compressImageForAi(file: File): Promise<ImageAttachment> {
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
     const base64 = dataUrl.split(',')[1] || '';
 
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: file.name,
+      name: file.name || 'print.jpg',
+      kind: 'image',
       mimeType: 'image/jpeg',
       data: base64,
       previewUrl: dataUrl,
@@ -81,13 +85,35 @@ async function compressImageForAi(file: File): Promise<ImageAttachment> {
   }
 }
 
+async function readPdfForAi(file: File): Promise<FileAttachment> {
+  if (file.size > MAX_PDF_BYTES) {
+    throw new Error(
+      `O PDF "${file.name}" excede 6 MB. Comprime-o ou envia apenas as páginas necessárias.`
+    );
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error(`Erro ao ler "${file.name}".`));
+    reader.readAsDataURL(file);
+  });
+  const base64 = dataUrl.split(',')[1] || '';
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name: file.name || 'documento.pdf',
+    kind: 'pdf',
+    mimeType: 'application/pdf',
+    data: base64,
+  };
+}
+
 export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   isOpen,
   onClose,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [attachments, setAttachments] = useState<ImageAttachment[]>([]);
+  const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -102,28 +128,59 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
+  const processFiles = async (files: File[]) => {
     if (files.length === 0) return;
 
     setUploadError(null);
-    const remaining = MAX_IMAGES - attachments.length;
+    const remaining = MAX_FILES - attachments.length;
     if (remaining <= 0) {
-      setUploadError(`Máximo de ${MAX_IMAGES} fotos por mensagem.`);
+      setUploadError(`Máximo de ${MAX_FILES} ficheiros por mensagem.`);
       return;
     }
 
     const toProcess = files.slice(0, remaining);
     try {
-      const processed = await Promise.all(
-        toProcess.map((f) => compressImageForAi(f))
-      );
+      const processed: FileAttachment[] = [];
+      for (const f of toProcess) {
+        if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+          processed.push(await readPdfForAi(f));
+        } else if (f.type.startsWith('image/')) {
+          processed.push(await compressImageForAi(f));
+        } else {
+          throw new Error(
+            `Formato não suportado (${f.name}). Envia imagens (PNG/JPG/WebP) ou PDF.`
+          );
+        }
+      }
       setAttachments((prev) => [...prev, ...processed]);
     } catch (err) {
       setUploadError(
-        err instanceof Error ? err.message : 'Erro ao processar fotos.'
+        err instanceof Error ? err.message : 'Erro ao processar ficheiros.'
       );
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    await processFiles(files);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const pastedFiles: File[] = [];
+    for (const item of items) {
+      if (
+        item.kind === 'file' &&
+        (item.type.startsWith('image/') || item.type === 'application/pdf')
+      ) {
+        const f = item.getAsFile();
+        if (f) pastedFiles.push(f);
+      }
+    }
+    if (pastedFiles.length > 0) {
+      e.preventDefault();
+      void processFiles(pastedFiles);
     }
   };
 
@@ -150,9 +207,13 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
       text:
         question ||
         (currentAttachments.length === 1
-          ? 'Analisa esta foto.'
-          : 'Analisa estas fotos.'),
-      images: currentAttachments.map((a) => a.previewUrl),
+          ? 'Analisa este ficheiro.'
+          : 'Analisa estes ficheiros.'),
+      attachments: currentAttachments.map((a) => ({
+        kind: a.kind,
+        name: a.name,
+        previewUrl: a.previewUrl,
+      })),
     };
 
     const historyPayload = messages
@@ -225,7 +286,10 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
+    <div
+      className="no-print fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs"
+      onPaste={handlePaste}
+    >
       <div
         className="fixed inset-0"
         onClick={onClose}
@@ -247,7 +311,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                 Assistente IA
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Acesso em tempo real à loja · Suporta fotos
+                BD em tempo real · Fotos, Ctrl+V e PDF
               </p>
             </div>
           </div>
@@ -283,11 +347,11 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                 <Sparkles className="h-6 w-6" />
               </div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Pergunta sobre a loja ou envia uma foto
+                Pergunta sobre a loja, cola um print ou envia PDF
               </h3>
               <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
-                Cruza automaticamente StockChef, LV, Formações e Planta em tempo
-                real com as fotos que anexares.
+                Cruza StockChef, LV, Formações e Planta em tempo real. Podes
+                fazer <strong>Ctrl+V</strong> de qualquer print diretamente aqui.
               </p>
 
               <div className="mt-5 grid w-full gap-2">
@@ -296,7 +360,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                     key={prompt}
                     type="button"
                     onClick={() => {
-                      if (prompt === 'Analisar foto enviada') {
+                      if (prompt === 'Anexar foto ou PDF para analisar') {
                         fileInputRef.current?.click();
                       } else {
                         void sendMessage(prompt);
@@ -326,16 +390,28 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                         : 'border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
                   }`}
                 >
-                  {msg.images && msg.images.length > 0 && (
+                  {msg.attachments && msg.attachments.length > 0 && (
                     <div className="mb-2 flex flex-wrap gap-1.5">
-                      {msg.images.map((src, idx) => (
-                        <img
-                          key={`${msg.id}-img-${idx}`}
-                          src={src}
-                          alt={`Foto anexada ${idx + 1}`}
-                          className="h-20 w-20 rounded-lg object-cover ring-1 ring-white/30"
-                        />
-                      ))}
+                      {msg.attachments.map((att, idx) =>
+                        att.kind === 'pdf' ? (
+                          <span
+                            key={`${msg.id}-att-${idx}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold ring-1 ring-white/25 dark:bg-slate-950/15 dark:ring-slate-950/20"
+                          >
+                            <FileText className="h-3.5 w-3.5 shrink-0" />
+                            <span className="max-w-[160px] truncate">
+                              {att.name}
+                            </span>
+                          </span>
+                        ) : (
+                          <img
+                            key={`${msg.id}-att-${idx}`}
+                            src={att.previewUrl}
+                            alt={att.name}
+                            className="h-20 w-20 rounded-lg object-cover ring-1 ring-white/30"
+                          />
+                        )
+                      )}
                     </div>
                   )}
                   <div className="whitespace-pre-wrap break-words">
@@ -353,7 +429,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             <div className="flex justify-start">
               <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
-                <span>A analisar dados da loja...</span>
+                <span>A responder...</span>
               </div>
             </div>
           )}
@@ -373,15 +449,22 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             <div className="mb-2 flex flex-wrap gap-2">
               {attachments.map((att) => (
                 <div key={att.id} className="relative">
-                  <img
-                    src={att.previewUrl}
-                    alt={att.name}
-                    className="h-14 w-14 rounded-lg object-cover ring-1 ring-slate-300 dark:ring-slate-600"
-                  />
+                  {att.kind === 'pdf' ? (
+                    <div className="flex h-14 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 pr-4 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      <FileText className="h-4 w-4 shrink-0 text-rose-500" />
+                      <span className="max-w-[130px] truncate">{att.name}</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={att.previewUrl}
+                      alt={att.name}
+                      className="h-14 w-14 rounded-lg object-cover ring-1 ring-slate-300 dark:ring-slate-600"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => removeAttachment(att.id)}
-                    aria-label="Remover foto"
+                    aria-label="Remover ficheiro"
                     className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs hover:bg-rose-500"
                   >
                     <X className="h-3 w-3" />
@@ -395,7 +478,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,application/pdf,.pdf"
               multiple
               onChange={(e) => {
                 void handleFileChange(e);
@@ -404,10 +487,10 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             />
             <button
               type="button"
-              disabled={loading || attachments.length >= MAX_IMAGES}
+              disabled={loading || attachments.length >= MAX_FILES}
               onClick={() => fileInputRef.current?.click()}
-              title={`Anexar fotos (máx. ${MAX_IMAGES})`}
-              aria-label="Anexar fotos"
+              title={`Anexar fotos ou PDF (máx. ${MAX_FILES})`}
+              aria-label="Anexar fotos ou PDF"
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <ImagePlus className="h-4.5 w-4.5" />
@@ -423,7 +506,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                   void sendMessage();
                 }
               }}
-              placeholder="Escreve uma pergunta..."
+              placeholder="Pergunta ou cola um print (Ctrl+V)..."
               className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
             />
 
