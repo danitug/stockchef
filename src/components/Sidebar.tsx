@@ -3,20 +3,23 @@ import {
   ChefHat,
   ClipboardCheck,
   GraduationCap,
+  LayoutDashboard,
   Map,
   RotateCcw,
   Store,
+  Wrench,
   X,
 } from 'lucide-react';
-import { AppModuleKey } from '../types';
+import { AppNavKey } from '../types';
 
 interface SidebarProps {
-  activeModule: AppModuleKey;
-  onSelectModule: (mod: AppModuleKey) => void;
+  activeModule: AppNavKey;
+  onSelectModule: (mod: AppNavKey) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   lvOverdueCount: number;
   formacoesSuggestionCount: number;
+  operacoesAlertCount?: number;
   lojaNome: string;
   onResetDemoData?: () => void;
 }
@@ -28,11 +31,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   lvOverdueCount,
   formacoesSuggestionCount,
+  operacoesAlertCount = 0,
   lojaNome,
   onResetDemoData,
 }) => {
   const navItems: Array<{
-    key: AppModuleKey;
+    key: AppNavKey;
     label: string;
     subtitle: string;
     icon: React.ReactNode;
@@ -42,6 +46,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     badge?: number;
     badgeClass?: string;
   }> = [
+    {
+      key: 'hoje',
+      label: 'Hoje na Loja',
+      subtitle: 'Resumo executivo de 10s',
+      icon: <LayoutDashboard className="h-4 w-4" />,
+      accentIcon:
+        'bg-orange-50 text-orange-600 ring-1 ring-orange-200/70 dark:bg-orange-500/15 dark:text-orange-400 dark:ring-orange-500/25',
+      activeIconBg:
+        'bg-orange-500/25 text-orange-300 dark:bg-orange-500/25 dark:text-orange-300',
+      indicator: 'bg-orange-400',
+    },
     {
       key: 'stockchef',
       label: 'StockChef',
@@ -84,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       key: 'planta',
       label: 'Planta da Loja',
-      subtitle: 'Mapa interativo · Volta LV',
+      subtitle: 'Mapa LV · Postos & Turno',
       icon: <Map className="h-4 w-4" />,
       accentIcon:
         'bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-400 dark:ring-violet-500/25',
@@ -92,9 +107,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
         'bg-violet-500/25 text-violet-300 dark:bg-violet-500/25 dark:text-violet-300',
       indicator: 'bg-violet-400',
     },
+    {
+      key: 'operacoes',
+      label: 'Operações & Escala',
+      subtitle: 'Avarias, Cofre, HACCP & Faltas',
+      icon: <Wrench className="h-4 w-4" />,
+      accentIcon:
+        'bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-400 dark:ring-rose-500/25',
+      activeIconBg:
+        'bg-rose-500/25 text-rose-300 dark:bg-rose-500/25 dark:text-rose-300',
+      indicator: 'bg-rose-400',
+      badge: operacoesAlertCount > 0 ? operacoesAlertCount : undefined,
+      badgeClass:
+        'bg-rose-500 text-white shadow-xs dark:bg-rose-500 dark:text-white',
+    },
   ];
 
-  const handleSelect = (mod: AppModuleKey) => {
+  const handleSelect = (mod: AppNavKey) => {
     onSelectModule(mod);
     onCloseMobile();
   };

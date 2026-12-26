@@ -14,6 +14,7 @@ import {
   Target,
   Trash2,
   Undo2,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -36,6 +37,7 @@ import { ZoneSeverity, computeZoneSummary } from './plantaHelpers';
 import { PlantaZoneDrawer } from './PlantaZoneDrawer';
 import { PlantaZoneModal } from './PlantaZoneModal';
 import { PlantaStationsView } from './PlantaStationsView';
+import { PlantaShiftPositioningView } from './PlantaShiftPositioningView';
 
 interface PlantaModuleProps {
   plantaState: PlantaModuleState;
@@ -43,6 +45,9 @@ interface PlantaModuleProps {
   formacoesState: FormacoesModuleState;
   onUpdatePlanta: (updater: (prev: PlantaModuleState) => PlantaModuleState) => void;
   onUpdateLv: (updater: (prev: LvModuleState) => LvModuleState) => void;
+  onUpdateFormacoes: (
+    updater: (prev: FormacoesModuleState) => FormacoesModuleState
+  ) => void;
   onToast: (type: 'success' | 'error', text: string) => void;
 }
 
@@ -80,9 +85,12 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
   formacoesState,
   onUpdatePlanta,
   onUpdateLv,
+  onUpdateFormacoes,
   onToast,
 }) => {
-  const [activeTab, setActiveTab] = useState<'mapa' | 'postos'>('mapa');
+  const [activeTab, setActiveTab] = useState<
+    'mapa' | 'postos' | 'posicionamento'
+  >('mapa');
   const [voltaLvMode, setVoltaLvMode] = useState(false);
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [editMode, setEditMode] = useState(false);
@@ -395,6 +403,21 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
               <Award className="h-3.5 w-3.5" />
               Postos · Confiança
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('posicionamento');
+                setHoveredZoneId(null);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                activeTab === 'posicionamento'
+                  ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" />
+              Posicionar Turno
+            </button>
           </div>
 
           {activeTab === 'mapa' && (
@@ -483,6 +506,29 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
               stationPins: updater(prev.stationPins || {}),
             }))
           }
+          onToast={onToast}
+        />
+      ) : activeTab === 'posicionamento' ? (
+        <PlantaShiftPositioningView
+          formacoesState={formacoesState}
+          defaultShift={lvState.turnoAtivo}
+          imageSrc={imageSrc}
+          stationPins={plantaState.stationPins || {}}
+          shiftAssignments={
+            plantaState.shiftAssignments || { almoco: {}, jantar: {} }
+          }
+          onUpdateShiftAssignments={(shift, nextMap) =>
+            onUpdatePlanta((prev) => ({
+              ...prev,
+              shiftAssignments: {
+                almoco: prev.shiftAssignments?.almoco || {},
+                jantar: prev.shiftAssignments?.jantar || {},
+                [shift]: nextMap,
+              },
+            }))
+          }
+          onUpdateFormacoes={onUpdateFormacoes}
+          onJumpToPlacePins={() => setActiveTab('postos')}
           onToast={onToast}
         />
       ) : (

@@ -10,6 +10,7 @@ import {
   LvModuleState,
   OcrProductDayValue,
   OcrSheetDay,
+  OperacoesModuleState,
   PlantaModuleState,
   ProductConfig,
   SaveStatus,
@@ -18,6 +19,7 @@ import {
 import { createDefaultProfile, generateId } from '../data/ocrSeedData';
 import { createInitialLvState } from '../data/lvSeedData';
 import { createInitialFormacoesState } from '../data/formacoesSeedData';
+import { createInitialOperacoesState } from '../data/operacoesSeedData';
 import { createStorageAdapter } from '../storage';
 import { MODULE_KEYS, ModuleVersions } from '../storage/types';
 import {
@@ -110,6 +112,7 @@ function emptyVersions(): ModuleVersions {
     lv: null,
     formacoes: null,
     planta: null,
+    operacoes: null,
   };
 }
 
@@ -756,6 +759,41 @@ export function useStoreProfiles() {
     [updateActiveProfile]
   );
 
+  const importOcrSheet = useCallback(
+    (
+      dataLabel: string,
+      vendas: number,
+      extractedValues: Record<string, OcrProductDayValue>
+    ) => {
+      updateActiveProfile((p) => {
+        const template = p.sheets[p.sheets.length - 1];
+        const mergedValues: Record<string, OcrProductDayValue> = {};
+        if (template) {
+          for (const [key, val] of Object.entries(template.values)) {
+            mergedValues[key] = { ...val };
+          }
+        }
+        for (const [key, val] of Object.entries(extractedValues)) {
+          mergedValues[key] = {
+            ...(mergedValues[key] || {}),
+            ...val,
+          };
+        }
+        const nextSheet: OcrSheetDay = {
+          id: generateId('sheet'),
+          dataLabel: dataLabel.trim() || 'Folha IA',
+          vendas: Math.max(0, vendas),
+          values: mergedValues,
+        };
+        return {
+          ...p,
+          sheets: [...p.sheets, nextSheet],
+        };
+      });
+    },
+    [updateActiveProfile]
+  );
+
   const updateSheetMeta = useCallback(
     (
       sheetId: string,
@@ -898,7 +936,8 @@ export function useStoreProfiles() {
           nextState as AppStorageState,
           prevDb.modules.lv,
           prevDb.modules.formacoes,
-          prevDb.modules.planta
+          prevDb.modules.planta,
+          prevDb.modules.operacoes
         );
         dirtyKeys = ['stockchef'];
       }
@@ -969,6 +1008,25 @@ export function useStoreProfiles() {
     [scheduleModuleSave]
   );
 
+  // Module 5 — Operações & McEscala state updater
+  const updateOperacoesState = useCallback(
+    (updater: (prev: OperacoesModuleState) => OperacoesModuleState) => {
+      const prevDb = dbRef.current;
+      const nextDb: LojaDatabase = {
+        ...prevDb,
+        updatedAt: new Date().toISOString(),
+        modules: {
+          ...prevDb.modules,
+          operacoes: updater(prevDb.modules.operacoes),
+        },
+      };
+      dbRef.current = nextDb;
+      setDb(nextDb);
+      scheduleModuleSave('operacoes');
+    },
+    [scheduleModuleSave]
+  );
+
   const resetAllDemoModules = useCallback(() => {
     if (!import.meta.env.DEV) return;
     const prevDb = dbRef.current;
@@ -979,12 +1037,14 @@ export function useStoreProfiles() {
         ...prevDb.modules,
         lv: createInitialLvState(),
         formacoes: createInitialFormacoesState(),
+        operacoes: createInitialOperacoesState(),
       },
     };
     dbRef.current = nextDb;
     setDb(nextDb);
     scheduleModuleSave('lv');
     scheduleModuleSave('formacoes');
+    scheduleModuleSave('operacoes');
   }, [scheduleModuleSave]);
 
   return {
@@ -1012,6 +1072,7 @@ export function useStoreProfiles() {
     updateGun,
     deleteGun,
     addSheet,
+    importOcrSheet,
     updateSheetMeta,
     updateSheetValue,
     deleteSheet,
@@ -1027,6 +1088,8 @@ export function useStoreProfiles() {
     updateFormacoesState,
     plantaState: db.modules.planta,
     updatePlantaState,
+    operacoesState: db.modules.operacoes,
+    updateOperacoesState,
     resetAllDemoModules,
   };
 }

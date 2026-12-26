@@ -9,6 +9,7 @@ import {
   Database,
   Download,
   GraduationCap,
+  LayoutDashboard,
   Loader2,
   LogOut,
   Map,
@@ -21,12 +22,13 @@ import {
   Store,
   Sun,
   Upload,
+  Wrench,
 } from 'lucide-react';
-import { AppModuleKey, SaveStatus, StoreProfile } from '../types';
+import { AppNavKey, SaveStatus, StoreProfile } from '../types';
 import { ThemeMode } from '../hooks/useStoreProfiles';
 
 interface TopBarProps {
-  activeModule: AppModuleKey;
+  activeModule: AppNavKey;
   onOpenMobileMenu: () => void;
   profiles: StoreProfile[];
   activeProfile: StoreProfile;
@@ -139,7 +141,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   const moduleTitles: Record<
-    AppModuleKey,
+    AppNavKey,
     {
       title: string;
       accent: string;
@@ -148,6 +150,14 @@ export const TopBar: React.FC<TopBarProps> = ({
       badgeBg: string;
     }
   > = {
+    hoje: {
+      title: 'Hoje na Loja',
+      accent: '',
+      sub: 'Resumo executivo em tempo real: LV, Manutenção, HACCP, Formações e StockChef',
+      icon: <LayoutDashboard className="h-5 w-5" />,
+      badgeBg:
+        'bg-gradient-to-br from-orange-400 to-amber-500 text-slate-950 shadow-orange-500/25 ring-1 ring-orange-300/60',
+    },
     stockchef: {
       title: 'StockChef',
       accent: 'Mc',
@@ -175,10 +185,18 @@ export const TopBar: React.FC<TopBarProps> = ({
     planta: {
       title: 'Planta da Loja',
       accent: '',
-      sub: 'Mapa interativo integrado com LV (Volta de Gerente)',
+      sub: 'Mapa LV, cobertura de Postos Confiança e posicionamento do turno no pico',
       icon: <Map className="h-5 w-5" />,
       badgeBg:
         'bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-violet-500/25 ring-1 ring-violet-300/40',
+    },
+    operacoes: {
+      title: 'Operações & Escala',
+      accent: 'Mc',
+      sub: 'Manutenção & avarias, cofre, lavagem de mãos & HACCP, picagens/faltas e vendas/SPMH',
+      icon: <Wrench className="h-5 w-5" />,
+      badgeBg:
+        'bg-gradient-to-br from-rose-500 to-orange-600 text-white shadow-rose-500/25 ring-1 ring-rose-300/40',
     },
   };
   const currentMeta = moduleTitles[activeModule];

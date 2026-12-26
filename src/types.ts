@@ -89,7 +89,14 @@ export interface AppStorageState {
 
 export type StockChefState = AppStorageState;
 
-export type AppModuleKey = 'stockchef' | 'lv' | 'formacoes' | 'planta';
+export type AppModuleKey =
+  | 'stockchef'
+  | 'lv'
+  | 'formacoes'
+  | 'planta'
+  | 'operacoes';
+
+export type AppNavKey = 'hoje' | AppModuleKey;
 
 // ============================================================
 // MÓDULO 2 — LV (Volta de Gerente de Turno)
@@ -301,6 +308,143 @@ export interface PlantaModuleState {
   imageStoragePath?: string | null;
   zones: PlantaZone[];
   stationPins?: Record<string, PlantaPoint>;
+  shiftAssignments?: Record<LvShiftPeriod, Record<string, string[]>>;
+}
+
+// ============================================================
+// MÓDULO 5 — Operações, Manutenção & McEscala
+// ============================================================
+
+export type EquipmentIssueSeverity = 'critico' | 'limitado';
+export type EquipmentIssueStatus = 'por_abrir' | 'chamado_aberto' | 'resolvido';
+
+export interface EquipmentIssue {
+  id: string;
+  equipamento: string;
+  zona: LvZone;
+  severidade: EquipmentIssueSeverity;
+  estado: EquipmentIssueStatus;
+  numeroChamado?: string;
+  descricao: string;
+  fotoDataUrl?: string | null;
+  reportadoPor: string;
+  criadoEm: string; // ISO
+  resolvidoEm?: string | null;
+}
+
+export type SafeShiftPeriod = 'ABERTURA' | 'TROCA_TURNO' | 'FECHO';
+export type SafeCountStatus = 'OK' | 'WARNING' | 'ALERT';
+
+export interface SafeCountEntry {
+  id: string;
+  countDate: string; // YYYY-MM-DD
+  shiftPeriod: SafeShiftPeriod;
+  expectedEur: number;
+  denominations: Record<string, number>;
+  rollsAndFloatsEur: number;
+  totalCountedEur: number;
+  discrepancyEur: number;
+  status: SafeCountStatus;
+  countedBy: string;
+  notes?: string;
+  createdAt: string; // ISO
+}
+
+export type HandwashScope = 'ALL_TEAM' | 'STATION' | 'EMPLOYEE';
+
+export interface HandwashEntry {
+  id: string;
+  workDate: string; // YYYY-MM-DD
+  washedAt: string; // ISO
+  scope: HandwashScope;
+  station?: string;
+  employeeName?: string;
+  soapOk: boolean;
+  paperOk: boolean;
+  hotWaterOk: boolean;
+  verifiedBy: string;
+  notes?: string;
+}
+
+export type HaccpCategory =
+  | 'TEMPERATURE'
+  | 'OPENING_CHECKLIST'
+  | 'SHIFT_CHECKLIST'
+  | 'CLOSING_CHECKLIST';
+
+export interface HaccpEntry {
+  id: string;
+  workDate: string; // YYYY-MM-DD
+  category: HaccpCategory;
+  itemName: string;
+  measuredTempC?: number | null;
+  minTempC?: number | null;
+  maxTempC?: number | null;
+  passed: boolean;
+  isAlert: boolean;
+  correctiveAction?: string;
+  checkedBy: string;
+  createdAt: string; // ISO
+}
+
+export type TimeClockStatus = 'ACTIVE' | 'ON_BREAK' | 'COMPLETED';
+
+export interface TimeClockEntry {
+  id: string;
+  staffId: string;
+  staffName: string;
+  workDate: string; // YYYY-MM-DD
+  clockIn?: string | null; // HH:MM
+  breakStart?: string | null; // HH:MM
+  breakEnd?: string | null; // HH:MM
+  clockOut?: string | null; // HH:MM
+  status: TimeClockStatus;
+  notes?: string;
+  updatedAt: string; // ISO
+}
+
+export type InterStoreRequestType = 'MONEY' | 'STAFF';
+export type InterStoreUrgency = 'LOW' | 'NORMAL' | 'URGENT';
+export type InterStoreStatus = 'PENDING' | 'APPROVED' | 'COMPLETED' | 'CANCELLED';
+
+export interface InterStoreRequestItem {
+  id: string;
+  direction: 'SENT' | 'RECEIVED';
+  partnerStoreName: string;
+  requestType: InterStoreRequestType;
+  urgency: InterStoreUrgency;
+  status: InterStoreStatus;
+  neededDate: string; // YYYY-MM-DD
+  timeWindow: string;
+  amountEur?: number;
+  moneyBreakdown?: Record<string, number>;
+  staffCount?: number;
+  requiredStation?: string;
+  assignedStaffName?: string;
+  createdBy: string;
+  notes?: string;
+  createdAt: string; // ISO
+}
+
+export interface SalesLaborConfig {
+  baseSalesEur: number;
+  activeEventTags: string[];
+  scheduledHours: number;
+  hourlyLaborCostEur: number;
+  targetSpmhEur: number;
+  maxLaborPct: number;
+}
+
+export interface OperacoesModuleState {
+  manutencao: EquipmentIssue[];
+  expectedSafeEur: number;
+  cofre: SafeCountEntry[];
+  handwashIntervalMinutes: 30 | 60;
+  handwashLogs: HandwashEntry[];
+  haccpLogs: HaccpEntry[];
+  picagens: TimeClockEntry[];
+  interStore: InterStoreRequestItem[];
+  previsaoVendas: SalesLaborConfig;
 }
 
 export interface LojaDatabase {
@@ -312,6 +456,7 @@ export interface LojaDatabase {
     lv: LvModuleState;
     formacoes: FormacoesModuleState;
     planta: PlantaModuleState;
+    operacoes: OperacoesModuleState;
   };
 }
 

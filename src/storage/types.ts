@@ -5,6 +5,7 @@ export const MODULE_KEYS: readonly AppModuleKey[] = [
   'lv',
   'formacoes',
   'planta',
+  'operacoes',
 ];
 
 export type ModuleVersions = Record<AppModuleKey, string | null>;
