@@ -66,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       key: 'planta',
       label: 'Planta da Loja',
-      subtitle: 'Mapa interativo, LV & treino',
+      subtitle: 'Mapa interativo · Volta LV',
       icon: <Map className="h-4 w-4" />,
     },
   ];

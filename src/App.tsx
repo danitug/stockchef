@@ -294,14 +294,8 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
               <PlantaModule
                 plantaState={plantaState}
                 lvState={lvState}
-                formacoesState={formacoesState}
-                products={activeProfile.products}
-                projections={projections}
-                containerAggs={containerAggs}
-                gunAggs={gunAggs}
                 onUpdatePlanta={updatePlantaState}
                 onUpdateLv={updateLvState}
-                onUpdateFormacoes={updateFormacoesState}
                 onToast={showToast}
               />
             </main>

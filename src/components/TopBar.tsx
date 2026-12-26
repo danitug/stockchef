@@ -132,7 +132,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     planta: {
       title: 'Planta da Loja',
       accent: '',
-      sub: 'Mapa interativo integrado com LV, Formações e StockChef',
+      sub: 'Mapa interativo integrado com LV (Volta de Gerente)',
     },
   };
   const currentMeta = moduleTitles[activeModule];

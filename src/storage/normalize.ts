@@ -7,7 +7,6 @@ import {
   LvModuleState,
   PlantaModuleState,
   PlantaPoint,
-  PlantaStockChefCategory,
   PlantaZone,
   StockChefState,
   StoreProfile,
@@ -315,12 +314,6 @@ function isValidFormacoesState(raw: unknown): raw is FormacoesModuleState {
   );
 }
 
-const VALID_STOCKCHEF_CATS = new Set<PlantaStockChefCategory>([
-  'congelados',
-  'recipientes',
-  'pistolas',
-]);
-
 function isValidPlantaPoint(raw: unknown): raw is PlantaPoint {
   if (!raw || typeof raw !== 'object') return false;
   const p = raw as Record<string, unknown>;
@@ -375,14 +368,6 @@ function normalizePlantaState(raw: unknown): PlantaModuleState {
       y: Math.max(0, Math.min(100, p.y)),
     })),
     lvZona: typeof z.lvZona === 'string' && z.lvZona.trim() ? z.lvZona : undefined,
-    formacaoPostos: Array.isArray(z.formacaoPostos)
-      ? z.formacaoPostos.filter((id): id is string => typeof id === 'string')
-      : undefined,
-    stockChefCategorias: Array.isArray(z.stockChefCategorias)
-      ? z.stockChefCategorias.filter((c): c is PlantaStockChefCategory =>
-          VALID_STOCKCHEF_CATS.has(c as PlantaStockChefCategory)
-        )
-      : undefined,
   }));
 
   return { imageDataUrl, imageStoragePath, zones };

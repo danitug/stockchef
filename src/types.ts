@@ -288,15 +288,11 @@ export interface PlantaPoint {
   y: number; // 0..100 (% relativa à altura da imagem)
 }
 
-export type PlantaStockChefCategory = 'congelados' | 'recipientes' | 'pistolas';
-
 export interface PlantaZone {
   id: string;
   nome: string;
   points: PlantaPoint[];
   lvZona?: string;
-  formacaoPostos?: string[];
-  stockChefCategorias?: PlantaStockChefCategory[];
 }
 
 export interface PlantaModuleState {

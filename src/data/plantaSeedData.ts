@@ -18,7 +18,6 @@ export function createDefaultPlantaZones(): PlantaZone[] {
         { x: 3, y: 98 },
       ],
       lvZona: 'Sala / WC',
-      formacaoPostos: ['st-caixa-drive'],
     },
     {
       id: 'planta-camara-positiva',
@@ -30,7 +29,6 @@ export function createDefaultPlantaZones(): PlantaZone[] {
         { x: 43, y: 42 },
       ],
       lvZona: 'Câmaras',
-      stockChefCategorias: ['recipientes'],
     },
     {
       id: 'planta-linha-cozinha',
@@ -42,7 +40,6 @@ export function createDefaultPlantaZones(): PlantaZone[] {
         { x: 29, y: 66 },
       ],
       lvZona: 'Cozinha',
-      formacaoPostos: ['st-iniciador', 'st-montador'],
     },
     {
       id: 'planta-grelhas',
@@ -54,8 +51,6 @@ export function createDefaultPlantaZones(): PlantaZone[] {
         { x: 30, y: 78 },
       ],
       lvZona: 'Cozinha',
-      formacaoPostos: ['st-grelhador', 'st-fritadeiras', 'st-batatas'],
-      stockChefCategorias: ['congelados'],
     },
     {
       id: 'planta-camara-negativa',
@@ -67,7 +62,6 @@ export function createDefaultPlantaZones(): PlantaZone[] {
         { x: 31, y: 98 },
       ],
       lvZona: 'Câmaras',
-      stockChefCategorias: ['congelados'],
     },
     {
       id: 'planta-copa',
@@ -90,7 +84,6 @@ export function createDefaultPlantaZones(): PlantaZone[] {
         { x: 78, y: 98 },
       ],
       lvZona: 'Stock / Embalagens',
-      stockChefCategorias: ['recipientes', 'pistolas'],
     },
   ];
 }

@@ -4,59 +4,34 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
-  GraduationCap,
-  Package,
-  Snowflake,
   Target,
   X,
 } from 'lucide-react';
 import {
-  FormacoesModuleState,
   LvCheckLog,
   LvCheckpoint,
   LvModuleState,
-  SkillLevel,
-  TrainingSessionLog,
 } from '../../types';
 import { getISOWeekKey, getTodayDateKey } from '../../data/lvSeedData';
 import { generateId } from '../../data/ocrSeedData';
-import { TrainingSuggestion } from '../formacoes/formacoesHelpers';
 import { ZoneSummary } from './plantaHelpers';
 
 interface PlantaZoneDrawerProps {
   summary: ZoneSummary | null;
   lvState: LvModuleState;
-  formacoesState: FormacoesModuleState;
   onClose: () => void;
   onUpdateLv: (updater: (prev: LvModuleState) => LvModuleState) => void;
-  onUpdateFormacoes: (
-    updater: (prev: FormacoesModuleState) => FormacoesModuleState
-  ) => void;
   onToast: (type: 'success' | 'error', text: string) => void;
 }
-
-const SKILL_LABELS: Record<SkillLevel, string> = {
-  0: '0 · Sem formação',
-  1: '1 · Em formação',
-  2: '2 · Autónomo',
-  3: '3 · Treinador',
-};
 
 export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
   summary,
   lvState,
-  formacoesState,
   onClose,
   onUpdateLv,
-  onUpdateFormacoes,
   onToast,
 }) => {
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
-  const [activeTraining, setActiveTraining] =
-    useState<TrainingSuggestion | null>(null);
-  const [trainTrainerId, setTrainTrainerId] = useState('');
-  const [trainNewLevel, setTrainNewLevel] = useState<SkillLevel>(1);
-  const [trainNote, setTrainNote] = useState('');
 
   if (!summary) return null;
 
@@ -172,66 +147,12 @@ export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
     onToast('success', `Objetivo "${titulo}" concluído nesta semana!`);
   };
 
-  const openTrainingForm = (s: TrainingSuggestion) => {
-    setActiveTraining(s);
-    setTrainTrainerId(s.trainers[0]?.member.id || '');
-    setTrainNewLevel(Math.min(3, s.currentLevel + 1) as SkillLevel);
-    setTrainNote('');
-  };
-
-  const handleSaveTraining = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeTraining) return;
-    const nowIso = new Date().toISOString();
-    const { formando, station, currentLevel } = activeTraining;
-
-    onUpdateFormacoes((prev) => {
-      const entry: TrainingSessionLog = {
-        id: generateId('log'),
-        dataHora: nowIso,
-        stationId: station.id,
-        formandoId: formando.id,
-        treinadorId: trainTrainerId || null,
-        nivelAnterior: currentLevel,
-        nivelNovo: trainNewLevel,
-        nota: trainNote.trim(),
-      };
-      return {
-        ...prev,
-        staff: prev.staff.map((m) =>
-          m.id === formando.id
-            ? {
-                ...m,
-                skills: { ...m.skills, [station.id]: trainNewLevel },
-                lastTrainedByStation: {
-                  ...m.lastTrainedByStation,
-                  [station.id]: nowIso,
-                },
-                skillNotes: trainNote.trim()
-                  ? { ...m.skillNotes, [station.id]: trainNote.trim() }
-                  : m.skillNotes,
-              }
-            : m
-        ),
-        history: [entry, ...prev.history],
-      };
-    });
-
-    onToast(
-      'success',
-      `Formação de ${formando.nome} em ${station.nome} registada!`
-    );
-    setActiveTraining(null);
-  };
-
   const badgeTone =
     summary.severity === 'red'
       ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
       : summary.severity === 'yellow'
         ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
-        : summary.severity === 'blue'
-          ? 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
-          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -271,6 +192,13 @@ export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
 
         {/* Content */}
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          {!zone.lvZona && (
+            <p className="rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              Esta zona não tem ligação LV configurada. Usa “Editar Planta” para
+              associar uma zona da Volta de Gerente.
+            </p>
+          )}
+
           {/* LV Checkpoints */}
           {zone.lvZona && (
             <section className="space-y-2.5">
@@ -405,205 +333,6 @@ export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
                   </div>
                 ))}
               </div>
-            </section>
-          )}
-
-          {/* Formações do Turno */}
-          {zone.formacaoPostos && zone.formacaoPostos.length > 0 && (
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <GraduationCap className="h-4 w-4 text-sky-500" />
-                Formações do Turno
-              </div>
-
-              {summary.trainingSuggestions.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 p-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                  Sem sugestões de treino ativas hoje para os postos desta zona.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {summary.trainingSuggestions.map((s) => {
-                    const isOpen =
-                      activeTraining?.formando.id === s.formando.id &&
-                      activeTraining?.station.id === s.station.id;
-                    return (
-                      <div
-                        key={`${s.formando.id}-${s.station.id}`}
-                        className="rounded-xl border border-sky-200 bg-sky-50/50 p-3 dark:border-sky-500/30 dark:bg-sky-500/10"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-xs font-bold text-slate-900 dark:text-white">
-                              Treinar: {s.formando.nome}
-                            </div>
-                            <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-                              Posto: <strong>{s.station.nome}</strong> · Nível{' '}
-                              {s.currentLevel}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {s.trainers.length > 0
-                                ? `Treinador: ${s.trainers[0].member.nome}`
-                                : 'Sem treinador presente no turno'}
-                            </div>
-                          </div>
-                        </div>
-
-                        {!isOpen ? (
-                          <button
-                            type="button"
-                            onClick={() => openTrainingForm(s)}
-                            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500"
-                          >
-                            <GraduationCap className="h-3.5 w-3.5" />
-                            Registar Formação Hoje
-                          </button>
-                        ) : (
-                          <form
-                            onSubmit={handleSaveTraining}
-                            className="mt-3 space-y-2 rounded-lg border border-sky-200 bg-white p-2.5 dark:border-sky-500/30 dark:bg-slate-900"
-                          >
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label className="mb-0.5 block text-[10px] font-bold text-slate-500">
-                                  Novo Nível
-                                </label>
-                                <select
-                                  value={trainNewLevel}
-                                  onChange={(e) =>
-                                    setTrainNewLevel(
-                                      Number(e.target.value) as SkillLevel
-                                    )
-                                  }
-                                  className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
-                                >
-                                  {([0, 1, 2, 3] as SkillLevel[]).map((lvl) => (
-                                    <option key={lvl} value={lvl}>
-                                      {SKILL_LABELS[lvl]}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div>
-                                <label className="mb-0.5 block text-[10px] font-bold text-slate-500">
-                                  Treinador
-                                </label>
-                                <select
-                                  value={trainTrainerId}
-                                  onChange={(e) =>
-                                    setTrainTrainerId(e.target.value)
-                                  }
-                                  className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
-                                >
-                                  <option value="">Sem treinador</option>
-                                  {formacoesState.staff
-                                    .filter((m) => m.id !== s.formando.id)
-                                    .map((m) => (
-                                      <option key={m.id} value={m.id}>
-                                        {m.nome}
-                                      </option>
-                                    ))}
-                                </select>
-                              </div>
-                            </div>
-                            <input
-                              type="text"
-                              value={trainNote}
-                              onChange={(e) => setTrainNote(e.target.value)}
-                              placeholder="Observação rápida..."
-                              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-                            />
-                            <div className="flex justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setActiveTraining(null)}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                              >
-                                Cancelar
-                              </button>
-                              <button
-                                type="submit"
-                                className="rounded-lg bg-sky-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-sky-500"
-                              >
-                                Guardar
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* StockChef */}
-          {zone.stockChefCategorias && zone.stockChefCategorias.length > 0 && (
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <Package className="h-4 w-4 text-amber-500" />
-                Alertas StockChef
-              </div>
-
-              {summary.freezerAlerts.length > 0 && (
-                <div className="space-y-2">
-                  {summary.freezerAlerts.map(({ product, proj }) => (
-                    <div
-                      key={product.id}
-                      className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 dark:border-rose-500/30 dark:bg-rose-500/10"
-                    >
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800 dark:text-rose-200">
-                        <Snowflake className="h-3.5 w-3.5" />
-                        {product.nome}
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-rose-700 dark:text-rose-300">
-                        Ocupação: <strong>{Math.round(proj.ocupacaoArcaPct)}%</strong>{' '}
-                        · Reabastecer{' '}
-                        <strong>{proj.vezesStockagem.toFixed(1)}×</strong> no turno
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {summary.missingContainers.map((c) => (
-                <div
-                  key={c.container.id}
-                  className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs dark:border-amber-500/30 dark:bg-amber-500/10"
-                >
-                  <div className="font-bold text-amber-900 dark:text-amber-200">
-                    Recipiente: {c.container.nome}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300">
-                    {c.aComprarCaixas > 0 && `Faltam ${c.aComprarCaixas} caixas`}
-                    {c.aComprarCaixas > 0 && c.aComprarTampas > 0 && ' · '}
-                    {c.aComprarTampas > 0 && `Faltam ${c.aComprarTampas} tampas`}
-                  </div>
-                </div>
-              ))}
-
-              {summary.missingGuns.map((g) => (
-                <div
-                  key={g.gun.id}
-                  className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs dark:border-amber-500/30 dark:bg-amber-500/10"
-                >
-                  <div className="font-bold text-amber-900 dark:text-amber-200">
-                    Pistola: {g.gun.nome}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300">
-                    Falta{g.aComprar > 1 ? 'm' : ''} {g.aComprar} unidade
-                    {g.aComprar > 1 ? 's' : ''}
-                  </div>
-                </div>
-              ))}
-
-              {summary.freezerAlerts.length === 0 &&
-                summary.missingContainers.length === 0 &&
-                summary.missingGuns.length === 0 && (
-                  <p className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    Sem alertas de stock ou arcas nesta zona.
-                  </p>
-                )}
             </section>
           )}
         </div>

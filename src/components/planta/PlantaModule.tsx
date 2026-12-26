@@ -3,32 +3,23 @@ import {
   Check,
   Edit3,
   Eye,
-  GraduationCap,
   ImagePlus,
   List,
   Map as MapIcon,
   MessageSquare,
-  Package,
   PencilRuler,
   Plus,
   RotateCcw,
-  Snowflake,
   Target,
   Trash2,
   Undo2,
   X,
 } from 'lucide-react';
 import {
-  ContainerAggregation,
-  FormacoesModuleState,
-  GunAggregation,
   LvModuleState,
   PlantaModuleState,
   PlantaPoint,
-  PlantaStockChefCategory,
   PlantaZone,
-  ProductConfig,
-  ProductProjection,
 } from '../../types';
 import {
   DEFAULT_PLANTA_IMAGE,
@@ -39,24 +30,15 @@ import {
 import { generateId } from '../../data/ocrSeedData';
 import { isSupabaseConfigured, supabase } from '../../lib/supabaseClient';
 import { getPlantaSignedUrl, uploadPlantaImage } from '../../storage/plantaStorage';
-import { buildTrainingSuggestions } from '../formacoes/formacoesHelpers';
-import { PlantaLayer, ZoneSeverity, computeZoneSummary } from './plantaHelpers';
+import { ZoneSeverity, computeZoneSummary } from './plantaHelpers';
 import { PlantaZoneDrawer } from './PlantaZoneDrawer';
 import { PlantaZoneModal } from './PlantaZoneModal';
 
 interface PlantaModuleProps {
   plantaState: PlantaModuleState;
   lvState: LvModuleState;
-  formacoesState: FormacoesModuleState;
-  products: ProductConfig[];
-  projections: Record<string, ProductProjection>;
-  containerAggs: ContainerAggregation[];
-  gunAggs: GunAggregation[];
   onUpdatePlanta: (updater: (prev: PlantaModuleState) => PlantaModuleState) => void;
   onUpdateLv: (updater: (prev: LvModuleState) => LvModuleState) => void;
-  onUpdateFormacoes: (
-    updater: (prev: FormacoesModuleState) => FormacoesModuleState
-  ) => void;
   onToast: (type: 'success' | 'error', text: string) => void;
 }
 
@@ -76,12 +58,6 @@ const SEVERITY_COLORS: Record<
     pin: 'bg-amber-500 text-slate-950 ring-2 ring-white dark:ring-slate-900',
     glow: 'drop-shadow(0 0 6px rgba(245,158,11,0.85))',
   },
-  blue: {
-    stroke: '#6366f1',
-    fill: 'rgba(99, 102, 241, 0.24)',
-    pin: 'bg-indigo-600 text-white ring-2 ring-white dark:ring-slate-900',
-    glow: 'drop-shadow(0 0 6px rgba(99,102,241,0.85))',
-  },
   green: {
     stroke: '#10b981',
     fill: 'rgba(16, 185, 129, 0.16)',
@@ -97,17 +73,10 @@ function pointsToSvg(points: PlantaPoint[]): string {
 export const PlantaModule: React.FC<PlantaModuleProps> = ({
   plantaState,
   lvState,
-  formacoesState,
-  products,
-  projections,
-  containerAggs,
-  gunAggs,
   onUpdatePlanta,
   onUpdateLv,
-  onUpdateFormacoes,
   onToast,
 }) => {
-  const [layer, setLayer] = useState<PlantaLayer>('all');
   const [voltaLvMode, setVoltaLvMode] = useState(false);
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [editMode, setEditMode] = useState(false);
@@ -159,40 +128,12 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
   }, [plantaState.imageStoragePath]);
 
   const nowMs = Date.now();
-  const allSuggestions = useMemo(
-    () => buildTrainingSuggestions(formacoesState),
-    [formacoesState]
-  );
-
-  const effectiveLayer: PlantaLayer = voltaLvMode ? 'lv' : layer;
 
   const summaries = useMemo(() => {
     return plantaState.zones.map((zone) =>
-      computeZoneSummary(
-        zone,
-        lvState,
-        formacoesState,
-        products,
-        projections,
-        containerAggs,
-        gunAggs,
-        effectiveLayer,
-        nowMs,
-        allSuggestions
-      )
+      computeZoneSummary(zone, lvState, nowMs)
     );
-  }, [
-    plantaState.zones,
-    lvState,
-    formacoesState,
-    products,
-    projections,
-    containerAggs,
-    gunAggs,
-    effectiveLayer,
-    nowMs,
-    allSuggestions,
-  ]);
+  }, [plantaState.zones, lvState, nowMs]);
 
   const summaryById = useMemo(() => {
     const map: Record<string, (typeof summaries)[number]> = {};
@@ -208,8 +149,7 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
   const SEVERITY_ORDER: Record<ZoneSeverity, number> = {
     red: 0,
     yellow: 1,
-    blue: 2,
-    green: 3,
+    green: 2,
   };
   const sortedSummaries = useMemo(() => {
     return [...summaries].sort(
@@ -347,20 +287,13 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
     }
   };
 
-  const handleSaveZoneModal = (data: {
-    nome: string;
-    lvZona?: string;
-    formacaoPostos?: string[];
-    stockChefCategorias?: PlantaStockChefCategory[];
-  }) => {
+  const handleSaveZoneModal = (data: { nome: string; lvZona?: string }) => {
     if (modalMode === 'create' && pendingPoints && pendingPoints.length >= 3) {
       const newZone: PlantaZone = {
         id: generateId('planta'),
         nome: data.nome,
         points: pendingPoints,
         lvZona: data.lvZona,
-        formacaoPostos: data.formacaoPostos,
-        stockChefCategorias: data.stockChefCategorias,
       };
       onUpdatePlanta((prev) => ({
         ...prev,
@@ -381,8 +314,6 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
                 ...z,
                 nome: data.nome,
                 lvZona: data.lvZona,
-                formacaoPostos: data.formacaoPostos,
-                stockChefCategorias: data.stockChefCategorias,
               }
             : z
         ),
@@ -424,42 +355,11 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
     return { left, top, width: popupW };
   };
 
-  const layerButtons: Array<{ key: PlantaLayer; label: string }> = [
-    { key: 'all', label: 'Tudo' },
-    { key: 'lv', label: 'Só LV' },
-    { key: 'formacoes', label: 'Só Formações' },
-    { key: 'stockchef', label: 'Só Stock/Arcas' },
-  ];
-
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 sm:px-6">
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        {/* Layer filters */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {layerButtons.map((btn) => {
-            const active = !voltaLvMode && layer === btn.key;
-            return (
-              <button
-                key={btn.key}
-                type="button"
-                onClick={() => {
-                  setVoltaLvMode(false);
-                  setLayer(btn.key);
-                }}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  active
-                    ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {btn.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Volta LV + Edit toggle */}
+        {/* Volta LV toggle */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -484,6 +384,10 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
                 : 'Tudo OK'}
             </span>
           </button>
+        </div>
+
+        {/* Mobile view + Edit toggle */}
+        <div className="flex flex-wrap items-center gap-2">
 
           {/* Mobile Mapa / Lista toggle */}
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 md:hidden dark:border-slate-700 dark:bg-slate-800">
@@ -940,19 +844,15 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
-            Em atraso / Anomalia / Arca crítica
+            Em atraso / Anomalia
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            A vencer / Falta de stock
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-indigo-600" />
-            Formação sugerida hoje
+            A vencer / Pendente
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-            Tudo em dia
+            LV em dia
           </span>
         </div>
         <span>Passa o rato para espreitar · Clica numa zona para agir</span>
@@ -974,9 +874,7 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
                   ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                   : hoveredSummary.severity === 'yellow'
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
-                    : hoveredSummary.severity === 'blue'
-                      ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
-                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
               }`}
             >
               {hoveredSummary.statusLabel}
@@ -985,75 +883,31 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
 
           <div className="mt-2 space-y-1.5 text-[11px] text-slate-700 dark:text-slate-200">
             {/* LV urgent items */}
-            {(effectiveLayer === 'all' || effectiveLayer === 'lv') &&
-              hoveredSummary.urgentCheckpoints.map(({ cp, label }) => (
-                <div key={cp.id} className="flex items-start justify-between gap-2">
-                  <span className="truncate font-medium">
-                    • {cp.nome}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">
-                    {label}
-                  </span>
-                </div>
-              ))}
+            {hoveredSummary.urgentCheckpoints.map(({ cp, label }) => (
+              <div key={cp.id} className="flex items-start justify-between gap-2">
+                <span className="truncate font-medium">
+                  • {cp.nome}
+                </span>
+                <span className="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">
+                  {label}
+                </span>
+              </div>
+            ))}
 
-            {(effectiveLayer === 'all' || effectiveLayer === 'lv') &&
-              hoveredSummary.hasHandoverNote && (
-                <div className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                  <MessageSquare className="h-3 w-3" />
-                  Nota de passagem pendente
-                </div>
-              )}
+            {hoveredSummary.hasHandoverNote && (
+              <div className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                <MessageSquare className="h-3 w-3" />
+                Nota de passagem pendente
+              </div>
+            )}
 
             {/* Weekly Goal */}
-            {(effectiveLayer === 'all' || effectiveLayer === 'lv') &&
-              hoveredSummary.pendingGoals.length > 0 && (
-                <div className="inline-flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-500/20 dark:text-purple-300">
-                  <Target className="h-3 w-3" />
-                  Objetivo semanal: {hoveredSummary.pendingGoals[0].goal.titulo}
-                </div>
-              )}
-
-            {/* Training suggestion */}
-            {(effectiveLayer === 'all' || effectiveLayer === 'formacoes') &&
-              hoveredSummary.trainingSuggestions[0] && (
-                <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300">
-                  <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">
-                    Treinar:{' '}
-                    <strong>
-                      {hoveredSummary.trainingSuggestions[0].formando.nome}
-                    </strong>
-                    {hoveredSummary.trainingSuggestions[0].trainers[0]
-                      ? ` · Treinador: ${hoveredSummary.trainingSuggestions[0].trainers[0].member.nome}`
-                      : ''}
-                  </span>
-                </div>
-              )}
-
-            {/* StockChef alert */}
-            {(effectiveLayer === 'all' || effectiveLayer === 'stockchef') &&
-              hoveredSummary.freezerAlerts[0] && (
-                <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-300">
-                  <Snowflake className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">
-                    Arca:{' '}
-                    <strong>{hoveredSummary.freezerAlerts[0].product.nome}</strong>{' '}
-                    ({Math.round(hoveredSummary.freezerAlerts[0].proj.ocupacaoArcaPct)}%)
-                  </span>
-                </div>
-              )}
-
-            {(effectiveLayer === 'all' || effectiveLayer === 'stockchef') &&
-              hoveredSummary.freezerAlerts.length === 0 &&
-              hoveredSummary.stockWarningCount > 0 && (
-                <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
-                  <Package className="h-3.5 w-3.5 shrink-0" />
-                  <span>
-                    {hoveredSummary.stockWarningCount} item(ns) com falta de stock
-                  </span>
-                </div>
-              )}
+            {hoveredSummary.pendingGoals.length > 0 && (
+              <div className="inline-flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-500/20 dark:text-purple-300">
+                <Target className="h-3 w-3" />
+                Objetivo semanal: {hoveredSummary.pendingGoals[0].goal.titulo}
+              </div>
+            )}
           </div>
 
           <div className="mt-2 border-t border-slate-100 pt-1.5 text-[10px] font-medium text-slate-400 dark:border-slate-800 dark:text-slate-500">
@@ -1066,10 +920,8 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
       <PlantaZoneDrawer
         summary={drawerSummary}
         lvState={lvState}
-        formacoesState={formacoesState}
         onClose={() => setDrawerZoneId(null)}
         onUpdateLv={onUpdateLv}
-        onUpdateFormacoes={onUpdateFormacoes}
         onToast={onToast}
       />
 
@@ -1077,7 +929,6 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
       <PlantaZoneModal
         isOpen={modalOpen}
         initialZone={modalMode === 'edit' ? selectedEditZone : null}
-        stations={formacoesState.stations}
         onClose={() => {
           setModalOpen(false);
           setPendingPoints(null);
