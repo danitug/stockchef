@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   Check,
   Edit3,
   Eye,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FormacoesModuleState,
   LvModuleState,
   PlantaModuleState,
   PlantaPoint,
@@ -33,10 +35,12 @@ import { getPlantaSignedUrl, uploadPlantaImage } from '../../storage/plantaStora
 import { ZoneSeverity, computeZoneSummary } from './plantaHelpers';
 import { PlantaZoneDrawer } from './PlantaZoneDrawer';
 import { PlantaZoneModal } from './PlantaZoneModal';
+import { PlantaStationsView } from './PlantaStationsView';
 
 interface PlantaModuleProps {
   plantaState: PlantaModuleState;
   lvState: LvModuleState;
+  formacoesState: FormacoesModuleState;
   onUpdatePlanta: (updater: (prev: PlantaModuleState) => PlantaModuleState) => void;
   onUpdateLv: (updater: (prev: LvModuleState) => LvModuleState) => void;
   onToast: (type: 'success' | 'error', text: string) => void;
@@ -73,10 +77,12 @@ function pointsToSvg(points: PlantaPoint[]): string {
 export const PlantaModule: React.FC<PlantaModuleProps> = ({
   plantaState,
   lvState,
+  formacoesState,
   onUpdatePlanta,
   onUpdateLv,
   onToast,
 }) => {
+  const [activeTab, setActiveTab] = useState<'mapa' | 'postos'>('mapa');
   const [voltaLvMode, setVoltaLvMode] = useState(false);
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [editMode, setEditMode] = useState(false);
@@ -359,34 +365,67 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
     <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 sm:px-6">
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        {/* Volta LV toggle */}
+        {/* Sub-page tabs + Volta LV */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setVoltaLvMode((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-              voltaLvMode
-                ? 'bg-rose-600 text-white shadow-sm'
-                : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300'
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>Fazer Volta LV</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                voltaLvMode
-                  ? 'bg-white/25 text-white'
-                  : 'bg-rose-600 text-white'
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setActiveTab('mapa')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                activeTab === 'mapa'
+                  ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
-              {pendingLvZonesCount > 0
-                ? `${pendingLvZonesCount} zona${pendingLvZonesCount > 1 ? 's' : ''} por verificar`
-                : 'Tudo OK'}
-            </span>
-          </button>
+              <MapIcon className="h-3.5 w-3.5" />
+              Mapa LV
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('postos');
+                setHoveredZoneId(null);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                activeTab === 'postos'
+                  ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              <Award className="h-3.5 w-3.5" />
+              Postos · Confiança
+            </button>
+          </div>
+
+          {activeTab === 'mapa' && (
+            <button
+              type="button"
+              onClick={() => setVoltaLvMode((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                voltaLvMode
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300'
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>Fazer Volta LV</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                  voltaLvMode
+                    ? 'bg-white/25 text-white'
+                    : 'bg-rose-600 text-white'
+                }`}
+              >
+                {pendingLvZonesCount > 0
+                  ? `${pendingLvZonesCount} zona${pendingLvZonesCount > 1 ? 's' : ''} por verificar`
+                  : 'Tudo OK'}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Mobile view + Edit toggle */}
+        {activeTab === 'mapa' && (
         <div className="flex flex-wrap items-center gap-2">
 
           {/* Mobile Mapa / Lista toggle */}
@@ -430,7 +469,13 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
             {editMode ? 'Concluir Edição' : 'Editar Planta'}
           </button>
         </div>
+        )}
       </div>
+
+      {activeTab === 'postos' ? (
+        <PlantaStationsView formacoesState={formacoesState} />
+      ) : (
+        <>
 
       {/* Edit Mode Sub-toolbar */}
       {editMode && (
@@ -746,6 +791,21 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
                     left: `${centroid.x}%`,
                     top: `${centroid.y}%`,
                   }}
+                  onMouseEnter={(e) => {
+                    if (editMode) return;
+                    setHoveredZoneId(zone.id);
+                    setHoverPos({ x: e.clientX, y: e.clientY });
+                  }}
+                  onMouseMove={(e) => {
+                    if (editMode) return;
+                    setHoverPos({ x: e.clientX, y: e.clientY });
+                  }}
+                  onMouseLeave={() => {
+                    if (editMode) return;
+                    setHoveredZoneId((prev) =>
+                      prev === zone.id ? null : prev
+                    );
+                  }}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (editMode) {
@@ -935,6 +995,8 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
         }}
         onSave={handleSaveZoneModal}
       />
+        </>
+      )}
     </div>
   );
 };

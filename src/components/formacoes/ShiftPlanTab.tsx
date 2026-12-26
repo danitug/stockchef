@@ -166,7 +166,7 @@ export const ShiftPlanTab: React.FC<ShiftPlanTabProps> = ({
                         : 'bg-amber-100 text-amber-800 dark:bg-purple-500/25 dark:text-purple-200'
                     }`}
                   >
-                    Treinador
+                    Confiança
                   </span>
                 )}
               </button>
@@ -203,7 +203,7 @@ export const ShiftPlanTab: React.FC<ShiftPlanTabProps> = ({
           </div>
         ) : suggestions.length === 0 ? (
           <div className="rounded-xl bg-emerald-50 p-6 text-center text-sm font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
-            Toda a equipa presente já é autónoma ou treinadora nos postos configurados!
+            Toda a equipa presente já é autónoma ou nível Confiança nos postos configurados!
           </div>
         ) : (
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -264,7 +264,7 @@ export const ShiftPlanTab: React.FC<ShiftPlanTabProps> = ({
                               .map(
                                 (t) =>
                                   `${t.member.nome} (${
-                                    t.level === 3 ? 'Treinador' : 'Autónomo'
+                                    t.level === 3 ? 'Confiança' : 'Autónomo'
                                   })`
                               )
                               .join(', ')}

@@ -212,7 +212,7 @@ export interface LvModuleState {
 // MÓDULO 3 — Formações (Plano de Turno)
 // ============================================================
 
-export type SkillLevel = 0 | 1 | 2 | 3; // 0=Sem formação, 1=Em formação, 2=Autónomo, 3=Treinador
+export type SkillLevel = 0 | 1 | 2 | 3; // 0=Sem formação, 1=Em formação, 2=Autónomo, 3=Confiança
 
 export interface TrainingStation {
   id: string;

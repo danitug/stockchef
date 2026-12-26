@@ -34,8 +34,8 @@ export const LEVEL_META: Record<
       'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
   },
   3: {
-    label: 'Treinador',
-    short: '3 · Treinador',
+    label: 'Confiança',
+    short: '3 · Confiança',
     cellClass:
       'bg-amber-100 text-amber-900 ring-1 ring-amber-300 hover:bg-amber-200 dark:bg-purple-500/25 dark:text-purple-200 dark:ring-purple-500/40',
     badgeClass:

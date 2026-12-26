@@ -294,6 +294,7 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
               <PlantaModule
                 plantaState={plantaState}
                 lvState={lvState}
+                formacoesState={formacoesState}
                 onUpdatePlanta={updatePlantaState}
                 onUpdateLv={updateLvState}
                 onToast={showToast}

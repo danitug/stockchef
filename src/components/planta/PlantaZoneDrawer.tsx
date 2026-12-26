@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Target,
+  Undo2,
   X,
 } from 'lucide-react';
 import {
@@ -38,6 +39,45 @@ export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
   const { zone } = summary;
   const todayKey = getTodayDateKey();
   const currentWeek = getISOWeekKey();
+  const activeDate = lvState.dataAtiva || todayKey;
+  const activeShift = lvState.turnoAtivo;
+
+  const activeShiftLogsByCp = new Map<string, LvCheckLog>();
+  for (const l of lvState.logs || []) {
+    if (l.dataDia === activeDate && l.turno === activeShift && !activeShiftLogsByCp.has(l.checkpointId)) {
+      activeShiftLogsByCp.set(l.checkpointId, l);
+    }
+  }
+
+  const handleUndoCheckpoint = (cp: LvCheckpoint) => {
+    onUpdateLv((prev) => {
+      const targetDate = prev.dataAtiva || todayKey;
+      const targetShift = prev.turnoAtivo;
+      const nextLogs = (prev.logs || []).filter(
+        (l) =>
+          !(
+            l.checkpointId === cp.id &&
+            l.dataDia === targetDate &&
+            l.turno === targetShift
+          )
+      );
+      const prevLogForCp = nextLogs.find((l) => l.checkpointId === cp.id);
+      return {
+        ...prev,
+        logs: nextLogs,
+        checkpoints: prev.checkpoints.map((item) =>
+          item.id === cp.id
+            ? {
+                ...item,
+                ultimaVerificacao: prevLogForCp ? prevLogForCp.verificadoEm : null,
+                ultimoGerente: prevLogForCp ? prevLogForCp.gerente : '',
+              }
+            : item
+        ),
+      };
+    });
+    onToast('success', `Verificação de "${cp.nome}" desfeita neste turno.`);
+  };
 
   const handleVerifyCheckpoint = (cp: LvCheckpoint) => {
     const nowIso = new Date().toISOString();
@@ -218,14 +258,16 @@ export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
                       noteDrafts[cp.id] !== undefined
                         ? noteDrafts[cp.id]
                         : cp.notas;
+                    const shiftLog = activeShiftLogsByCp.get(cp.id);
+                    const isVerified = Boolean(shiftLog) || status === 'ok';
                     const borderClass =
                       status === 'overdue' || cp.comAnomalia
                         ? 'border-rose-200 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-500/5'
                         : status === 'warning'
                           ? 'border-amber-200 bg-amber-50/40 dark:border-amber-500/30 dark:bg-amber-500/5'
-                          : status === 'pending'
-                            ? 'border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60'
-                            : 'border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-800/50';
+                          : isVerified
+                            ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/5'
+                            : 'border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60';
                     return (
                       <div
                         key={cp.id}
@@ -279,14 +321,34 @@ export const PlantaZoneDrawer: React.FC<PlantaZoneDrawerProps> = ({
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleVerifyCheckpoint(cp)}
-                          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          Verificar Agora
-                        </button>
+                        {isVerified ? (
+                          <div className="mt-2.5 flex items-center gap-1.5">
+                            <div className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-100/80 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Verificado
+                            </div>
+                            {shiftLog && (
+                              <button
+                                type="button"
+                                onClick={() => handleUndoCheckpoint(cp)}
+                                title="Desfazer verificação deste turno"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-rose-500/20"
+                              >
+                                <Undo2 className="h-3.5 w-3.5" />
+                                Desfazer
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyCheckpoint(cp)}
+                            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            Verificar Agora
+                          </button>
+                        )}
                       </div>
                     );
                   })}
