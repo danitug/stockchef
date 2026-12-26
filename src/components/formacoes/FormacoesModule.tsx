@@ -23,6 +23,7 @@ import {
   LEVEL_META,
   TrainingSuggestion,
   buildTrainingSuggestions,
+  isStaffTrainer,
 } from './formacoesHelpers';
 import { ShiftPlanTab } from './ShiftPlanTab';
 import { SkillMatrixTab } from './SkillMatrixTab';
@@ -178,7 +179,7 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
         (s) =>
           s.id === logTreinadorId &&
           s.id !== logFormandoId &&
-          (s.skills[logStationId] ?? 0) === 3
+          isStaffTrainer(s)
       );
       const entry: TrainingSessionLog = {
         id: generateId('log'),
@@ -546,7 +547,7 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Treinador (apenas nível 3)
+                  Treinador
                 </label>
                 <select
                   value={
@@ -554,7 +555,7 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
                       (m) =>
                         m.id === logTreinadorId &&
                         m.id !== logFormandoId &&
-                        (m.skills[logStationId] ?? 0) === 3
+                        isStaffTrainer(m)
                     )
                       ? logTreinadorId
                       : ''
@@ -564,11 +565,7 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
                 >
                   <option value="">Sem treinador designado</option>
                   {state.staff
-                    .filter(
-                      (m) =>
-                        m.id !== logFormandoId &&
-                        (m.skills[logStationId] ?? 0) === 3
-                    )
+                    .filter((m) => m.id !== logFormandoId && isStaffTrainer(m))
                     .map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.nome}

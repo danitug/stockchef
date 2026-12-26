@@ -133,6 +133,24 @@ export function createDefaultInitialPlans(): InitialTrainingPlan[] {
 
 export const CURRENT_FORMACOES_TEMPLATE_VERSION = 3;
 
+export const DEFAULT_TRAINER_NAMES = [
+  'Armindo Faria',
+  'Ana Pereira',
+  'Andreia Costa',
+  'Diana Fernandes',
+  'Filipa Massa',
+  'Carlos Freitas',
+] as const;
+
+const TRAINER_NAME_SET = new Set(
+  DEFAULT_TRAINER_NAMES.map((n) => n.trim().toLowerCase())
+);
+
+export function isDefaultTrainerName(nome: string): boolean {
+  const norm = nome.trim().toLowerCase();
+  return TRAINER_NAME_SET.has(norm) || norm === 'armindo';
+}
+
 export const DEFAULT_STAFF_NAMES: Array<{ num: number; nome: string; novo?: boolean }> = [
   { num: 17, nome: 'Lúcia Figueira' },
   { num: 21, nome: 'Maria Costa' },
@@ -184,6 +202,7 @@ export function createDefaultStaffList(
       id: `stf-${num}`,
       nome,
       novoNaEquipa: Boolean(novo),
+      treinador: isDefaultTrainerName(nome),
       skills,
       skillNotes: {},
       lastTrainedByStation: {},

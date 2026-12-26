@@ -27,6 +27,7 @@ import {
   createDefaultInitialPlans,
   createDefaultStaffList,
   createInitialFormacoesState,
+  isDefaultTrainerName,
 } from '../data/formacoesSeedData';
 import { createInitialPlantaState } from '../data/plantaSeedData';
 
@@ -459,6 +460,13 @@ function normalizeFormacoesState(raw: unknown): FormacoesModuleState {
   return {
     ...raw,
     formacoesTemplateVersion: CURRENT_FORMACOES_TEMPLATE_VERSION,
+    staff: raw.staff.map((s) => ({
+      ...s,
+      treinador:
+        typeof s.treinador === 'boolean'
+          ? s.treinador
+          : isDefaultTrainerName(s.nome),
+    })),
     initialPlans,
   };
 }

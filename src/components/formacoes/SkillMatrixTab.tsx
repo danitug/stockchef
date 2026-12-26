@@ -6,7 +6,7 @@ import {
   StaffMember,
   TrainingStation,
 } from '../../types';
-import { LEVEL_META } from './formacoesHelpers';
+import { LEVEL_META, isStaffTrainer } from './formacoesHelpers';
 
 interface SkillMatrixTabProps {
   state: FormacoesModuleState;
@@ -182,6 +182,11 @@ export const SkillMatrixTab: React.FC<SkillMatrixTabProps> = ({
                     <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-semibold text-slate-900 dark:bg-slate-900 dark:text-white">
                       <div className="flex items-center gap-1.5">
                         <span>{member.nome}</span>
+                        {isStaffTrainer(member) && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:bg-purple-500/25 dark:text-purple-200">
+                            Treinador
+                          </span>
+                        )}
                         {member.novoNaEquipa && (
                           <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
                             Novo

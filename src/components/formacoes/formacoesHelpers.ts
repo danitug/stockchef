@@ -4,6 +4,13 @@ import {
   StaffMember,
   TrainingStation,
 } from '../../types';
+import { isDefaultTrainerName } from '../../data/formacoesSeedData';
+
+export function isStaffTrainer(member: StaffMember): boolean {
+  return typeof member.treinador === 'boolean'
+    ? member.treinador
+    : isDefaultTrainerName(member.nome);
+}
 
 export const LEVEL_META: Record<
   SkillLevel,
@@ -68,14 +75,12 @@ export function buildTrainingSuggestions(
       if (level >= 2) continue;
 
       const trainers = presentStaff
-        .filter(
-          (other) =>
-            other.id !== member.id && (other.skills[station.id] ?? 0) === 3
-        )
+        .filter((other) => other.id !== member.id && isStaffTrainer(other))
         .map((other) => ({
           member: other,
-          level: 3 as SkillLevel,
-        }));
+          level: (other.skills[station.id] ?? 0) as SkillLevel,
+        }))
+        .sort((a, b) => b.level - a.level);
 
       const lastIso = member.lastTrainedByStation?.[station.id];
       const daysSinceLast = lastIso

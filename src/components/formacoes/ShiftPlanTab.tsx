@@ -11,7 +11,11 @@ import {
   PrioritizedInitialItem,
   formatShortDatePT,
 } from './InitialTrainingView';
-import { LEVEL_META, TrainingSuggestion } from './formacoesHelpers';
+import {
+  LEVEL_META,
+  TrainingSuggestion,
+  isStaffTrainer,
+} from './formacoesHelpers';
 
 interface ShiftPlanTabProps {
   state: FormacoesModuleState;
@@ -133,7 +137,7 @@ export const ShiftPlanTab: React.FC<ShiftPlanTabProps> = ({
         <div className="flex flex-wrap gap-2">
           {state.staff.map((member) => {
             const selected = state.presentStaffIds.includes(member.id);
-            const isTrainer = Object.values(member.skills).some((v) => v === 3);
+            const isTrainer = isStaffTrainer(member);
             return (
               <button
                 key={member.id}

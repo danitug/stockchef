@@ -17,9 +17,9 @@ O estado global da loja vive em `src/types.ts` (`LojaDatabase`), gerido por `src
 2. **LV — Volta de Gerente** (`src/components/lv/`): radar de verificação por recência, passagem de turno e objetivos semanais.
 3. **Formações** (`src/components/formacoes/`):
    - Níveis de competência (`SkillLevel` 0..3): `0 · Sem formação`, `1 · Em formação`, `2 · Autónomo`, `3 · Confiança`.
-   - **Regra importante de nomenclatura e treino**:
+   - **Regra importante de nomenclatura e treinadores**:
      - Na matriz de competências (`LEVEL_META[3]`) e na Planta (`Postos · Confiança`), o nível 3 chama-se **Confiança**.
-     - No **Plano de Turno de Hoje** (`ShiftPlanTab.tsx`), o nível 3 mostra-se como **Treinador**, e **apenas colaboradores com nível 3** nesse posto podem treinar (tanto nas sugestões automáticas em `formacoesHelpers.ts` como no modal de registo em `FormacoesModule.tsx`).
+     - No **Plano de Turno de Hoje** (`ShiftPlanTab.tsx`) e no modal de registo (`FormacoesModule.tsx`), os **Treinadores** oficiais (únicos que podem treinar e recebem a tag *Treinador*, via `member.treinador` / `isStaffTrainer`) são apenas: **Armindo Faria**, **Ana Pereira**, **Andreia Costa**, **Diana Fernandes**, **Filipa Massa** e **Carlos Freitas**.
 4. **Planta da Loja** (`src/components/planta/`):
    - Tem dois separadores:
      - **Mapa LV**: integrado **apenas com LV** (ignorar StockChef e Formações no mapa de zonas). Ao verificar um ponto no drawer (`PlantaZoneDrawer.tsx`), o botão passa a mostrar **Verificado** (com opção *Desfazer* no turno ativo). O hover funciona tanto nos polígonos como nos pins/nomes.

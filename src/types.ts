@@ -224,6 +224,7 @@ export interface StaffMember {
   id: string;
   nome: string;
   novoNaEquipa: boolean;
+  treinador?: boolean;
   skills: Record<string, SkillLevel>; // stationId -> level
   skillNotes: Record<string, string>; // stationId -> nota breve
   lastTrainedByStation: Record<string, string>; // stationId -> ISO date
