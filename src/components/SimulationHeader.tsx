@@ -36,12 +36,12 @@ export const SimulationHeader: React.FC<SimulationHeaderProps> = ({
   };
 
   return (
-    <section className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+    <section className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-900/85">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
         {/* Controls Row */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* V_pico Slider + Input */}
-          <div className="flex flex-1 flex-wrap items-center gap-3 rounded-xl border border-amber-200/90 bg-amber-50/70 px-3 py-2 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <div className="flex flex-1 flex-wrap items-center gap-3 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50/90 via-amber-50/60 to-orange-50/50 px-3.5 py-2.5 shadow-2xs dark:border-amber-500/30 dark:from-amber-500/10 dark:via-amber-500/5 dark:to-transparent">
             <div className="flex items-center gap-2">
               <Sliders className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <label
@@ -155,33 +155,37 @@ export const SimulationHeader: React.FC<SimulationHeaderProps> = ({
         </div>
 
         {/* 6 Live KPI Cards */}
-        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
-            <Box className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-700/80 dark:text-slate-300">
+              <Box className="h-4 w-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                Recip. Necessários
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Recipientes
               </p>
-              <p className="font-mono-num text-sm font-bold text-slate-900 dark:text-white">
+              <p className="font-mono-num text-base font-extrabold leading-tight text-slate-900 dark:text-white">
                 {kpis.totalRecipientesNecessarios}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
-            <PackagePlus
-              className={`h-4 w-4 shrink-0 ${
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                 kpis.totalCaixasAComprar > 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400'
+                  : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'
               }`}
-            />
+            >
+              <PackagePlus className="h-4 w-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                Caixas a Comprar
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Caixas
               </p>
               <p
-                className={`font-mono-num text-sm font-bold ${
+                className={`font-mono-num text-base font-extrabold leading-tight ${
                   kpis.totalCaixasAComprar > 0
                     ? 'text-rose-700 dark:text-rose-400'
                     : 'text-emerald-700 dark:text-emerald-400'
@@ -192,20 +196,22 @@ export const SimulationHeader: React.FC<SimulationHeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
-            <Layers
-              className={`h-4 w-4 shrink-0 ${
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                 kpis.totalTampasAComprar > 0
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400'
+                  : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'
               }`}
-            />
+            >
+              <Layers className="h-4 w-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                Tampas a Comprar
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Tampas
               </p>
               <p
-                className={`font-mono-num text-sm font-bold ${
+                className={`font-mono-num text-base font-extrabold leading-tight ${
                   kpis.totalTampasAComprar > 0
                     ? 'text-amber-700 dark:text-amber-400'
                     : 'text-emerald-700 dark:text-emerald-400'
@@ -216,20 +222,22 @@ export const SimulationHeader: React.FC<SimulationHeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-800/50">
-            <Crosshair
-              className={`h-4 w-4 shrink-0 ${
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                 kpis.totalPistolasAComprar > 0
-                  ? 'text-indigo-600 dark:text-indigo-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400'
+                  : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'
               }`}
-            />
+            >
+              <Crosshair className="h-4 w-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                Pistolas a Comprar
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Pistolas
               </p>
               <p
-                className={`font-mono-num text-sm font-bold ${
+                className={`font-mono-num text-base font-extrabold leading-tight ${
                   kpis.totalPistolasAComprar > 0
                     ? 'text-indigo-700 dark:text-indigo-400'
                     : 'text-emerald-700 dark:text-emerald-400'
@@ -246,25 +254,27 @@ export const SimulationHeader: React.FC<SimulationHeaderProps> = ({
           <button
             type="button"
             onClick={onJumpToFreezers}
-            className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
+            className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-sm ${
               kpis.alertasArca > 0
-                ? 'border-rose-300 bg-rose-50 hover:bg-rose-100 dark:border-rose-500/50 dark:bg-rose-500/15 dark:hover:bg-rose-500/25'
-                : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                ? 'border-rose-300/90 bg-rose-50/90 hover:bg-rose-100/90 dark:border-rose-500/50 dark:bg-rose-500/15 dark:hover:bg-rose-500/25'
+                : 'border-emerald-200/90 bg-emerald-50/80 hover:bg-emerald-100/80 dark:border-emerald-500/30 dark:bg-emerald-500/10'
             }`}
           >
-            <AlertTriangle
-              className={`h-4 w-4 shrink-0 ${
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                 kpis.alertasArca > 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/25 dark:text-rose-300'
+                  : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/25 dark:text-emerald-300'
               }`}
-            />
+            >
+              <AlertTriangle className="h-4 w-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                Alertas de Arca
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                Arcas
               </p>
               <p
-                className={`font-mono-num text-sm font-extrabold ${
+                className={`font-mono-num text-sm font-extrabold leading-tight ${
                   kpis.alertasArca > 0
                     ? 'text-rose-700 dark:text-rose-300'
                     : 'text-emerald-700 dark:text-emerald-400'
@@ -275,13 +285,15 @@ export const SimulationHeader: React.FC<SimulationHeaderProps> = ({
             </div>
           </button>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-2 text-white dark:border-amber-500/30 dark:bg-slate-950">
-            <Euro className="h-4 w-4 shrink-0 text-amber-400" />
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800 px-3 py-2.5 text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-amber-500/30 dark:from-slate-900 dark:to-slate-950">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
+              <Euro className="h-4 w-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-medium text-slate-300">
-                Custo Estimado
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+                Custo Est.
               </p>
-              <p className="font-mono-num truncate text-sm font-bold text-white">
+              <p className="font-mono-num truncate text-base font-extrabold leading-tight text-white">
                 {formatCurrency(kpis.custoEstimadoTotal)}
               </p>
             </div>

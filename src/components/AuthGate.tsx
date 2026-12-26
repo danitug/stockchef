@@ -138,18 +138,36 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
 
   if (!session) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+      <div className="app-bg relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-slate-900 dark:text-slate-100">
+        {/* Ambient glow accents */}
+        <div className="pointer-events-none fixed -left-24 -top-24 h-80 w-80 rounded-full bg-amber-400/20 blur-3xl dark:bg-amber-500/12" />
+        <div className="pointer-events-none fixed -bottom-24 -right-24 h-80 w-80 rounded-full bg-sky-400/15 blur-3xl dark:bg-indigo-500/15" />
+
+        <div className="animate-panel-in relative w-full max-w-sm rounded-3xl border border-slate-200/80 bg-white/95 p-6 shadow-xl shadow-slate-900/5 backdrop-blur-md sm:p-8 dark:border-slate-800/90 dark:bg-slate-900/90 dark:shadow-black/40">
           <div className="mb-6 flex flex-col items-center text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/25">
+            <div className="mb-3.5 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/30 ring-1 ring-amber-300/60 dark:ring-amber-400/40">
               <Store className="h-6 w-6" />
             </div>
-            <h1 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Centro de Operações
             </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
               Acesso reservado a gerentes autenticados
             </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+                StockChef
+              </span>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
+                LV
+              </span>
+              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-800 ring-1 ring-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30">
+                Formações
+              </span>
+              <span className="rounded-full bg-violet-50 px-2 py-0.5 text-violet-800 ring-1 ring-violet-200/80 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30">
+                Planta
+              </span>
+            </div>
           </div>
 
           <form onSubmit={handleSignIn} className="space-y-4">

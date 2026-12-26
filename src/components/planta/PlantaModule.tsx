@@ -642,7 +642,7 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
 
       {/* Interactive Floor Plan Canvas */}
       <div
-        className={`overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm dark:border-slate-800 ${
+        className={`overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-900 shadow-md shadow-slate-900/10 dark:border-slate-800 dark:shadow-black/40 ${
           mobileView === 'list' ? 'hidden md:block' : ''
         }`}
       >
@@ -933,7 +933,7 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
       {hoveredSummary && (
         <div
           style={getPopupStyle()}
-          className="pointer-events-none fixed z-30 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95"
+          className="animate-panel-in pointer-events-none fixed z-30 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl shadow-slate-900/15 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-xs font-extrabold text-slate-900 dark:text-white">

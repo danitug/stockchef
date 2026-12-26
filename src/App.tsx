@@ -171,7 +171,7 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="app-bg flex min-h-screen text-slate-900 dark:text-slate-100">
       <Sidebar
         activeModule={activeModule}
         onSelectModule={setActiveModule}
@@ -303,7 +303,7 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
           )}
         </Suspense>
 
-        <footer className="no-print border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-400 dark:border-slate-800 dark:bg-slate-900">
+        <footer className="no-print border-t border-slate-200/80 bg-white/70 py-3 text-center text-xs text-slate-400 backdrop-blur-xs dark:border-slate-800/80 dark:bg-slate-900/60">
           Modo ativo:{' '}
           <strong className="font-semibold text-slate-600 dark:text-slate-300">
             {storageLabel}
@@ -342,11 +342,17 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
       )}
 
       {toast && (
-        <div className="no-print fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+        <div
+          className={`no-print animate-toast-in fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl border bg-white/95 px-4 py-3 text-sm font-medium text-slate-800 shadow-xl shadow-slate-900/10 backdrop-blur-md dark:bg-slate-800/95 dark:text-slate-100 dark:shadow-black/40 ${
+            toast.type === 'success'
+              ? 'border-emerald-200 dark:border-emerald-500/40'
+              : 'border-rose-200 dark:border-rose-500/40'
+          }`}
+        >
           {toast.type === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           ) : (
-            <AlertCircle className="h-4 w-4 text-rose-600" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
           )}
           <span>{toast.text}</span>
         </div>

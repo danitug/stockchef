@@ -170,7 +170,7 @@ export const StockChefModule: React.FC<StockChefModuleProps> = ({
         {/* 5 Tabs Navigation */}
         <nav
           aria-label="Secções principais"
-          className="no-print mb-5 flex gap-2 overflow-x-auto pb-1"
+          className="no-print mb-5 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/80 p-1.5 shadow-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/80"
         >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -179,10 +179,10 @@ export const StockChefModule: React.FC<StockChefModuleProps> = ({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:py-2.5 sm:text-sm ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:px-4 sm:py-2 sm:text-sm ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950'
-                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800 dark:hover:bg-slate-800'
+                    ? 'bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
                 }`}
               >
                 {tab.icon}

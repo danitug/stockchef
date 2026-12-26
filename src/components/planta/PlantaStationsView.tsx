@@ -90,27 +90,30 @@ export const PlantaStationsView: React.FC<PlantaStationsViewProps> = ({
     if (pct >= 50) {
       return {
         text: 'text-emerald-600 dark:text-emerald-400',
+        stroke: '#10b981',
         bar: 'bg-emerald-500',
-        pin: 'bg-emerald-600 text-white ring-2 ring-white dark:ring-slate-900',
+        pin: 'bg-emerald-600 text-white ring-2 ring-white shadow-emerald-900/30 dark:ring-slate-900',
         badge:
-          'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+          'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200/70 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/30',
       };
     }
     if (pct >= 25) {
       return {
         text: 'text-amber-600 dark:text-amber-400',
+        stroke: '#f59e0b',
         bar: 'bg-amber-500',
-        pin: 'bg-amber-500 text-slate-950 ring-2 ring-white dark:ring-slate-900',
+        pin: 'bg-amber-500 text-slate-950 ring-2 ring-white shadow-amber-900/25 dark:ring-slate-900',
         badge:
-          'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+          'bg-amber-100 text-amber-800 ring-1 ring-amber-200/70 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/30',
       };
     }
     return {
       text: 'text-rose-600 dark:text-rose-400',
+      stroke: '#f43f5e',
       bar: 'bg-rose-500',
-      pin: 'bg-rose-600 text-white ring-2 ring-white dark:ring-slate-900',
+      pin: 'bg-rose-600 text-white ring-2 ring-white shadow-rose-900/30 dark:ring-slate-900',
       badge:
-        'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
+        'bg-rose-100 text-rose-800 ring-1 ring-rose-200/70 dark:bg-rose-500/20 dark:text-rose-300 dark:ring-rose-500/30',
     };
   };
 
@@ -445,8 +448,12 @@ export const PlantaStationsView: React.FC<PlantaStationsViewProps> = ({
                       } ${isHovered || isSelected ? 'z-20 scale-110' : 'z-10'}`}
                     >
                       <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-black tabular-nums shadow-lg ${tone.pin} ${
-                          isSelected ? 'ring-4 ring-amber-400' : ''
+                        className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-black tabular-nums shadow-xl transition-shadow ${tone.pin} ${
+                          isSelected
+                            ? 'ring-4 ring-amber-400 shadow-amber-500/40'
+                            : isHovered
+                              ? 'shadow-2xl'
+                              : ''
                         }`}
                       >
                         {pct}%
@@ -542,7 +549,7 @@ export const PlantaStationsView: React.FC<PlantaStationsViewProps> = ({
           {hoveredItem && (
             <div
               style={getPopupStyle()}
-              className="pointer-events-none fixed z-30 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95"
+              className="animate-panel-in pointer-events-none fixed z-30 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl shadow-slate-900/15 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
@@ -591,32 +598,71 @@ export const PlantaStationsView: React.FC<PlantaStationsViewProps> = ({
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {stationStats.map(({ station, level3Members, count, pct }) => {
               const tone = getTone(pct);
+              const radius = 23;
+              const circumference = 2 * Math.PI * radius;
+              const dashOffset =
+                circumference - (Math.max(0, Math.min(100, pct)) / 100) * circumference;
+
               return (
                 <div
                   key={station.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900/95 dark:hover:border-slate-700"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
                           {station.nome}
                         </h3>
                         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                          {count} de {totalStaff} colaboradores em Confiança
+                          <strong className="font-mono-num text-slate-700 dark:text-slate-200">
+                            {count}
+                          </strong>{' '}
+                          de {totalStaff} em Confiança
                         </p>
                       </div>
-                      <span
-                        className={`shrink-0 text-2xl font-black tabular-nums ${tone.text}`}
-                      >
-                        {pct}%
-                      </span>
+
+                      {/* Circular SVG percentage ring */}
+                      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                        <svg
+                          viewBox="0 0 56 56"
+                          className="h-14 w-14 -rotate-90"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="28"
+                            cy="28"
+                            r={radius}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="4.5"
+                            className="text-slate-100 dark:text-slate-800"
+                          />
+                          <circle
+                            cx="28"
+                            cy="28"
+                            r={radius}
+                            fill="none"
+                            stroke={tone.stroke}
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={dashOffset}
+                            className="transition-all duration-500 ease-out"
+                          />
+                        </svg>
+                        <span
+                          className={`font-mono-num absolute text-xs font-extrabold ${tone.text}`}
+                        >
+                          {pct}%
+                        </span>
+                      </div>
                     </div>
 
                     {/* Progress bar */}
-                    <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${tone.bar}`}
+                        className={`h-full rounded-full transition-all duration-500 ease-out ${tone.bar}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>

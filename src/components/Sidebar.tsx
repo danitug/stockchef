@@ -36,6 +36,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     label: string;
     subtitle: string;
     icon: React.ReactNode;
+    accentIcon: string;
+    activeIconBg: string;
+    indicator: string;
     badge?: number;
     badgeClass?: string;
   }> = [
@@ -44,30 +47,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'StockChef',
       subtitle: 'Recipientes, Pistolas & Arcas',
       icon: <ChefHat className="h-4 w-4" />,
+      accentIcon:
+        'bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-500/25',
+      activeIconBg:
+        'bg-amber-500/25 text-amber-300 dark:bg-amber-500/25 dark:text-amber-300',
+      indicator: 'bg-amber-400',
     },
     {
       key: 'lv',
       label: 'LV — Volta de Gerente',
       subtitle: 'Radar de recência & passagem',
       icon: <ClipboardCheck className="h-4 w-4" />,
+      accentIcon:
+        'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-400 dark:ring-emerald-500/25',
+      activeIconBg:
+        'bg-emerald-500/25 text-emerald-300 dark:bg-emerald-500/25 dark:text-emerald-300',
+      indicator: 'bg-emerald-400',
       badge: lvOverdueCount > 0 ? lvOverdueCount : undefined,
       badgeClass:
-        'bg-rose-500 text-white dark:bg-rose-500 dark:text-white',
+        'bg-rose-500 text-white shadow-xs dark:bg-rose-500 dark:text-white',
     },
     {
       key: 'formacoes',
       label: 'Formações',
       subtitle: 'Plano de turno & matriz',
       icon: <GraduationCap className="h-4 w-4" />,
+      accentIcon:
+        'bg-sky-50 text-sky-600 ring-1 ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-400 dark:ring-sky-500/25',
+      activeIconBg:
+        'bg-sky-500/25 text-sky-300 dark:bg-sky-500/25 dark:text-sky-300',
+      indicator: 'bg-sky-400',
       badge: formacoesSuggestionCount > 0 ? formacoesSuggestionCount : undefined,
       badgeClass:
-        'bg-sky-500 text-white dark:bg-sky-500 dark:text-white',
+        'bg-sky-500 text-white shadow-xs dark:bg-sky-500 dark:text-white',
     },
     {
       key: 'planta',
       label: 'Planta da Loja',
       subtitle: 'Mapa interativo · Volta LV',
       icon: <Map className="h-4 w-4" />,
+      accentIcon:
+        'bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-400 dark:ring-violet-500/25',
+      activeIconBg:
+        'bg-violet-500/25 text-violet-300 dark:bg-violet-500/25 dark:text-violet-300',
+      indicator: 'bg-violet-400',
     },
   ];
 
@@ -77,15 +100,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white dark:bg-slate-900">
+    <div className="flex h-full flex-col bg-white/95 backdrop-blur-md dark:bg-slate-900/95">
       {/* Brand header */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-slate-800">
+      <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-4 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/25">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/25 ring-1 ring-amber-300/60 dark:ring-amber-400/40">
             <Store className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <div className="truncate text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <div className="font-display truncate text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
               Centro de Operações
             </div>
             <div className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -96,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden dark:hover:bg-slate-800"
+          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden dark:hover:bg-slate-800 dark:hover:text-slate-200"
           aria-label="Fechar menu"
         >
           <X className="h-4 w-4" />
@@ -104,8 +127,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <div className="flex-1 overflow-y-auto px-3 py-5">
+        <p className="mb-2.5 px-2.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
           Módulos
         </p>
         <nav className="space-y-1.5" aria-label="Módulos principais">
@@ -116,17 +139,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.key}
                 type="button"
                 onClick={() => handleSelect(item.key)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all ${
                   active
-                    ? 'bg-slate-900 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950'
-                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    ? 'bg-slate-900 text-white shadow-md shadow-slate-900/15 dark:bg-amber-500/15 dark:text-amber-200 dark:shadow-none dark:ring-1 dark:ring-amber-500/35'
+                    : 'text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-slate-800/70'
                 }`}
               >
+                {active && (
+                  <span
+                    className={`absolute left-1 top-2.5 bottom-2.5 w-1 rounded-full ${item.indicator}`}
+                  />
+                )}
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    active
-                      ? 'bg-white/15 text-amber-400 dark:bg-slate-950/15 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                    active ? item.activeIconBg : item.accentIcon
                   }`}
                 >
                   {item.icon}
@@ -138,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div
                     className={`truncate text-[10px] ${
                       active
-                        ? 'text-slate-300 dark:text-slate-900/75'
+                        ? 'text-slate-300 dark:text-amber-200/70'
                         : 'text-slate-400 dark:text-slate-500'
                     }`}
                   >
@@ -160,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer / Reset Demo (DEV only) */}
       {import.meta.env.DEV && onResetDemoData && (
-        <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+        <div className="border-t border-slate-200/80 p-3 dark:border-slate-800">
           <button
             type="button"
             onClick={onResetDemoData}

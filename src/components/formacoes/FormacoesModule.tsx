@@ -343,7 +343,7 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6">
       {/* Sub-navigation */}
-      <nav className="flex flex-wrap gap-2">
+      <nav className="inline-flex max-w-full flex-wrap gap-1.5 rounded-2xl border border-slate-200/80 bg-white/80 p-1.5 shadow-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/80">
         {(
           [
             {
@@ -385,10 +385,10 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:text-sm ${
                 active
-                  ? 'bg-slate-900 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800 dark:hover:bg-slate-800'
+                  ? 'bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
               }`}
             >
               {tab.icon}

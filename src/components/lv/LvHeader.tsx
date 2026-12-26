@@ -58,8 +58,15 @@ export const LvHeader: React.FC<LvHeaderProps> = ({
   onAddManager,
   onCloseShiftWhatsApp,
 }) => {
+  const totalCheckpoints = lvState.checkpoints.length;
+  const doneInShift = shiftCountsForActiveDay[activeShift];
+  const progressPct =
+    totalCheckpoints > 0
+      ? Math.min(100, Math.round((doneInShift / totalCheckpoints) * 100))
+      : 0;
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+    <section className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm shadow-slate-900/5 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
       <div className="flex flex-col gap-4">
         {/* Row 1: Date Picker + Shift Switcher + WhatsApp + Advance Shift */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -252,6 +259,29 @@ export const LvHeader: React.FC<LvHeaderProps> = ({
               </span>
             )}
           </div>
+        </div>
+
+        {/* Visual Shift Progress Bar */}
+        <div className="flex items-center gap-3 pt-0.5">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ease-out ${
+                progressPct === 100
+                  ? 'bg-emerald-500'
+                  : 'bg-gradient-to-r from-amber-400 via-amber-500 to-emerald-500'
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          <span
+            className={`font-mono-num shrink-0 text-[11px] font-bold ${
+              progressPct === 100
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {progressPct}% concluído
+          </span>
         </div>
       </div>
     </section>
