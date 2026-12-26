@@ -174,12 +174,18 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
     onUpdate((prev) => {
       const target = prev.staff.find((s) => s.id === logFormandoId);
       const prevLevel = (target?.skills[logStationId] ?? 0) as SkillLevel;
+      const validTrainer = prev.staff.find(
+        (s) =>
+          s.id === logTreinadorId &&
+          s.id !== logFormandoId &&
+          (s.skills[logStationId] ?? 0) === 3
+      );
       const entry: TrainingSessionLog = {
         id: generateId('log'),
         dataHora: nowIso,
         stationId: logStationId,
         formandoId: logFormandoId,
-        treinadorId: logTreinadorId || null,
+        treinadorId: validTrainer ? validTrainer.id : null,
         nivelAnterior: prevLevel,
         nivelNovo: logNivelNovo,
         nota: logNota.trim(),
@@ -540,16 +546,29 @@ export const FormacoesModule: React.FC<FormacoesModuleProps> = ({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Treinador / Acompanhante
+                  Treinador (apenas nível 3)
                 </label>
                 <select
-                  value={logTreinadorId}
+                  value={
+                    state.staff.some(
+                      (m) =>
+                        m.id === logTreinadorId &&
+                        m.id !== logFormandoId &&
+                        (m.skills[logStationId] ?? 0) === 3
+                    )
+                      ? logTreinadorId
+                      : ''
+                  }
                   onChange={(e) => setLogTreinadorId(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <option value="">Sem treinador designado</option>
                   {state.staff
-                    .filter((m) => m.id !== logFormandoId)
+                    .filter(
+                      (m) =>
+                        m.id !== logFormandoId &&
+                        (m.skills[logStationId] ?? 0) === 3
+                    )
                     .map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.nome}

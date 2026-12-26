@@ -473,7 +473,18 @@ export const PlantaModule: React.FC<PlantaModuleProps> = ({
       </div>
 
       {activeTab === 'postos' ? (
-        <PlantaStationsView formacoesState={formacoesState} />
+        <PlantaStationsView
+          formacoesState={formacoesState}
+          imageSrc={imageSrc}
+          stationPins={plantaState.stationPins || {}}
+          onUpdateStationPins={(updater) =>
+            onUpdatePlanta((prev) => ({
+              ...prev,
+              stationPins: updater(prev.stationPins || {}),
+            }))
+          }
+          onToast={onToast}
+        />
       ) : (
         <>
 

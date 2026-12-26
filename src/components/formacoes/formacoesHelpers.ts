@@ -70,13 +70,12 @@ export function buildTrainingSuggestions(
       const trainers = presentStaff
         .filter(
           (other) =>
-            other.id !== member.id && (other.skills[station.id] ?? 0) >= 2
+            other.id !== member.id && (other.skills[station.id] ?? 0) === 3
         )
         .map((other) => ({
           member: other,
-          level: (other.skills[station.id] ?? 0) as SkillLevel,
-        }))
-        .sort((a, b) => b.level - a.level);
+          level: 3 as SkillLevel,
+        }));
 
       const lastIso = member.lastTrainedByStation?.[station.id];
       const daysSinceLast = lastIso
@@ -89,8 +88,7 @@ export function buildTrainingSuggestions(
       if (member.novoNaEquipa) score += 20;
       if (daysSinceLast !== null) score += Math.min(25, daysSinceLast);
       else score += 12;
-      if (trainers.some((t) => t.level === 3)) score += 18;
-      else if (trainers.length > 0) score += 8;
+      if (trainers.length > 0) score += 18;
       score += Math.max(0, 10 - station.prioridade);
 
       candidates.push({

@@ -299,6 +299,7 @@ export interface PlantaModuleState {
   imageDataUrl: string | null;
   imageStoragePath?: string | null;
   zones: PlantaZone[];
+  stationPins?: Record<string, PlantaPoint>;
 }
 
 export interface LojaDatabase {

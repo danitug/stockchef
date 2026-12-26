@@ -352,11 +352,30 @@ function normalizePlantaState(raw: unknown): PlantaModuleState {
       ? obj.imageStoragePath.trim()
       : null;
 
+  const stationPins: Record<string, PlantaPoint> = {};
+  if (
+    obj.stationPins &&
+    typeof obj.stationPins === 'object' &&
+    !Array.isArray(obj.stationPins)
+  ) {
+    for (const [stId, pt] of Object.entries(
+      obj.stationPins as Record<string, unknown>
+    )) {
+      if (typeof stId === 'string' && stId.trim() && isValidPlantaPoint(pt)) {
+        stationPins[stId] = {
+          x: Math.max(0, Math.min(100, pt.x)),
+          y: Math.max(0, Math.min(100, pt.y)),
+        };
+      }
+    }
+  }
+
   if (!Array.isArray(obj.zones)) {
     return {
       imageDataUrl,
       imageStoragePath,
       zones: createInitialPlantaState().zones,
+      stationPins,
     };
   }
 
@@ -370,7 +389,7 @@ function normalizePlantaState(raw: unknown): PlantaModuleState {
     lvZona: typeof z.lvZona === 'string' && z.lvZona.trim() ? z.lvZona : undefined,
   }));
 
-  return { imageDataUrl, imageStoragePath, zones };
+  return { imageDataUrl, imageStoragePath, zones, stationPins };
 }
 
 export function createInitialLojaDatabase(): LojaDatabase {
