@@ -201,12 +201,36 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const processFilesRef = useRef<(files: File[]) => Promise<void>>(async () => {});
 
   useEffect(() => {
     if (isOpen) {
       scrollEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, loading, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const pastedFiles: File[] = [];
+      for (const item of items) {
+        if (
+          item.kind === 'file' &&
+          (item.type.startsWith('image/') || item.type === 'application/pdf')
+        ) {
+          const f = item.getAsFile();
+          if (f) pastedFiles.push(f);
+        }
+      }
+      if (pastedFiles.length > 0) {
+        e.preventDefault();
+        void processFilesRef.current(pastedFiles);
+      }
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -250,28 +274,12 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     }
   };
 
+  processFilesRef.current = processFiles;
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     await processFiles(files);
-  };
-
-  const handlePaste = (e: React.ClipboardEvent) => {
-    const items = Array.from(e.clipboardData?.items || []);
-    const pastedFiles: File[] = [];
-    for (const item of items) {
-      if (
-        item.kind === 'file' &&
-        (item.type.startsWith('image/') || item.type === 'application/pdf')
-      ) {
-        const f = item.getAsFile();
-        if (f) pastedFiles.push(f);
-      }
-    }
-    if (pastedFiles.length > 0) {
-      e.preventDefault();
-      void processFiles(pastedFiles);
-    }
   };
 
   const removeAttachment = (id: string) => {
@@ -292,7 +300,6 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     const filesToUse = overrideFiles ?? attachments;
     if (filesToUse.length === 0) {
       setArmedImportMode(mode);
-      fileInputRef.current?.click();
       return;
     }
 
@@ -593,10 +600,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   };
 
   return (
-    <div
-      className="no-print fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs"
-      onPaste={handlePaste}
-    >
+    <div className="no-print fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
       <div
         className="fixed inset-0"
         onClick={onClose}
@@ -692,7 +696,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                   className="flex items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50/80 px-3.5 py-2.5 text-left text-xs font-bold text-amber-950 transition hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
                 >
                   <Users className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <span>Importar Foto/PDF de Horário → Marcar Presentes no Turno</span>
+                  <span>Importar Horário (Ctrl+V print ou PDF) → Marcar Presentes</span>
                 </button>
                 <button
                   type="button"
@@ -700,7 +704,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                   className="flex items-center gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50/80 px-3.5 py-2.5 text-left text-xs font-bold text-emerald-950 transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200"
                 >
                   <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>Importar Foto/PDF “Abastecimento 24/2” → Nova Folha OCR</span>
+                  <span>Importar Folha 24/2 (Ctrl+V print ou PDF) → StockChef OCR</span>
                 </button>
                 {QUICK_PROMPTS.map((prompt) => (
                   <button
@@ -959,6 +963,33 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
         {/* Composer */}
         <div className="border-t border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/90">
+          {armedImportMode && attachments.length === 0 && (
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100">
+              <span className="font-bold">
+                {armedImportMode === 'schedule'
+                  ? 'Modo Horário ativo: faz Ctrl+V do print agora ou escolhe o ficheiro!'
+                  : 'Modo Folha 24/2 ativo: faz Ctrl+V do print agora ou escolhe o ficheiro!'}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+                >
+                  Escolher ficheiro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setArmedImportMode(null)}
+                  className="rounded-lg p-1 text-amber-800 hover:bg-amber-200/60 dark:text-amber-200"
+                  title="Cancelar"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {uploadError && (
             <div className="mb-2 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />

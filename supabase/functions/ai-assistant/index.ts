@@ -18,15 +18,8 @@ interface ImageInput {
   data: string; // base64 without data: prefix
 }
 
-type AiScope =
-  | "auto"
-  | "all"
-  | "stockchef"
-  | "lv"
-  | "formacoes"
-  | "planta"
-  | "operacoes";
-type ModuleKey = "stockchef" | "lv" | "formacoes" | "planta" | "operacoes";
+type AiScope = "auto" | "all" | "stockchef" | "lv" | "formacoes" | "planta";
+type ModuleKey = "stockchef" | "lv" | "formacoes" | "planta";
 
 interface RequestBody {
   question?: string;
@@ -51,13 +44,12 @@ function resolveTargetModules(
     scope === "stockchef" ||
     scope === "lv" ||
     scope === "formacoes" ||
-    scope === "planta" ||
-    scope === "operacoes"
+    scope === "planta"
   ) {
     return [scope];
   }
   if (scope === "all") {
-    return ["stockchef", "lv", "formacoes", "planta", "operacoes"];
+    return ["stockchef", "lv", "formacoes", "planta"];
   }
 
   // Modo 'auto': deteta automaticamente quais os módulos necessários
@@ -93,20 +85,12 @@ function resolveTargetModules(
     picked.add("planta");
   }
 
-  if (
-    /\b(avaria|avarias|manutencao|chamado|cofre|haccp|lavagem|maos|pausa|pausas|picagem|picagens|falta|faltas|spmh|mao de obra|troco|trocos)\b/.test(
-      q
-    )
-  ) {
-    picked.add("operacoes");
-  }
-
   if (picked.size > 0) {
     return Array.from(picked);
   }
 
   // Fallback para perguntas genéricas ou fotos sem palavra-chave específica
-  return ["stockchef", "lv", "formacoes", "planta", "operacoes"];
+  return ["stockchef", "lv", "formacoes", "planta"];
 }
 
 function jsonResponse(body: unknown, status = 200) {

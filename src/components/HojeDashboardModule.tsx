@@ -1,27 +1,20 @@
 import React, { useMemo } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
-  Banknote,
-  CheckCircle2,
   ClipboardCheck,
-  Coffee,
-  Droplets,
   GraduationCap,
   LayoutDashboard,
   Map,
   Snowflake,
   Sparkles,
   Users,
-  Wrench,
 } from 'lucide-react';
 import {
   AppNavKey,
   DashboardKPIs,
   FormacoesModuleState,
-  HandwashEntry,
   LvModuleState,
-  OperacoesModuleState,
+  PlantaModuleState,
   ProductConfig,
   ProductProjection,
   StoreProfile,
@@ -31,12 +24,8 @@ import {
   formatDateKeyPT,
   getTodayDateKey,
 } from '../data/lvSeedData';
-import { generateId } from '../data/ocrSeedData';
 import { getCheckpointStatus } from './lv/lvHelpers';
 import { isStaffTrainer } from './formacoes/formacoesHelpers';
-import { getHandwashStatusMeta } from './operacoes/HaccpHandwashTab';
-import { OperacoesSubTab } from './operacoes/OperacoesModule';
-import { formatCurrency } from '../utils/calculations';
 
 interface HojeDashboardModuleProps {
   activeProfile: StoreProfile;
@@ -44,12 +33,10 @@ interface HojeDashboardModuleProps {
   kpis: DashboardKPIs;
   lvState: LvModuleState;
   formacoesState: FormacoesModuleState;
-  operacoesState: OperacoesModuleState;
-  onNavigate: (target: AppNavKey, operacoesTab?: OperacoesSubTab) => void;
+  plantaState: PlantaModuleState;
+  onNavigate: (target: AppNavKey) => void;
   onResolveHandoverNote: (noteId: string) => void;
-  onQuickHandwashLog: (entry: HandwashEntry) => void;
   onOpenAiAssistant?: () => void;
-  onToast: (type: 'success' | 'error', text: string) => void;
 }
 
 export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
@@ -58,12 +45,10 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
   kpis,
   lvState,
   formacoesState,
-  operacoesState,
+  plantaState,
   onNavigate,
   onResolveHandoverNote,
-  onQuickHandwashLog,
   onOpenAiAssistant,
-  onToast,
 }) => {
   const todayKey = getTodayDateKey();
   const activeDate = lvState.dataAtiva || todayKey;
@@ -98,52 +83,7 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
     };
   }, [lvState.checkpoints, lvState.logs, activeDate, lvState.turnoAtivo]);
 
-  // 2. Maintenance open issues
-  const openIssues = useMemo(
-    () =>
-      operacoesState.manutencao.filter((i) => i.estado !== 'resolvido'),
-    [operacoesState.manutencao]
-  );
-  const criticalIssuesCount = openIssues.filter(
-    (i) => i.severidade === 'critico'
-  ).length;
-
-  // 3. HACCP, Handwash, Safe & Breaks
-  const hwMeta = useMemo(
-    () =>
-      getHandwashStatusMeta(
-        operacoesState.handwashLogs,
-        operacoesState.handwashIntervalMinutes,
-        todayKey
-      ),
-    [
-      operacoesState.handwashLogs,
-      operacoesState.handwashIntervalMinutes,
-      todayKey,
-    ]
-  );
-
-  const todayHaccpAlerts = useMemo(
-    () =>
-      operacoesState.haccpLogs.filter(
-        (h) => h.workDate === todayKey && h.isAlert
-      ).length,
-    [operacoesState.haccpLogs, todayKey]
-  );
-
-  const clockSummary = useMemo(() => {
-    const todayEntries = operacoesState.picagens.filter(
-      (p) => p.workDate === todayKey
-    );
-    return {
-      active: todayEntries.filter((p) => p.status === 'ACTIVE').length,
-      onBreak: todayEntries.filter((p) => p.status === 'ON_BREAK').length,
-    };
-  }, [operacoesState.picagens, todayKey]);
-
-  const latestSafe = operacoesState.cofre[0] || null;
-
-  // 4. Formações & StockChef alerts
+  // 2. Formações
   const presentStaff = useMemo(() => {
     const set = new Set(formacoesState.presentStaffIds);
     return formacoesState.staff.filter((s) => set.has(s.id));
@@ -172,6 +112,17 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
     return list.sort((a, b) => a.data.localeCompare(b.data));
   }, [formacoesState.initialPlans, todayKey]);
 
+  // 3. Planta positioning summary
+  const shiftAssignedCount = useMemo(() => {
+    const map = plantaState.shiftAssignments?.[lvState.turnoAtivo] || {};
+    const ids = new Set<string>();
+    for (const list of Object.values(map)) {
+      for (const id of list) ids.add(id);
+    }
+    return ids.size;
+  }, [plantaState.shiftAssignments, lvState.turnoAtivo]);
+
+  // 4. StockChef alerts
   const freezerAlerts = useMemo(() => {
     return activeProfile.products
       .filter(
@@ -185,21 +136,6 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
         proj: projections[p.id],
       }));
   }, [activeProfile.products, projections]);
-
-  const handleOneClickWash = () => {
-    const entry: HandwashEntry = {
-      id: generateId('hw'),
-      workDate: todayKey,
-      washedAt: new Date().toISOString(),
-      scope: 'ALL_TEAM',
-      soapOk: true,
-      paperOk: true,
-      hotWaterOk: true,
-      verifiedBy: lvState.gerenteAtivo || 'Gerente',
-    };
-    onQuickHandwashLog(entry);
-    onToast('success', 'Lavagem de mãos HACCP da equipa registada!');
-  };
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6">
@@ -229,7 +165,7 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-xs transition hover:bg-amber-400"
             >
               <Sparkles className="h-4 w-4" />
-              Foto Horário / Folha 24/2 (IA)
+              Importar Horário / Folha 24/2 (IA)
             </button>
           )}
           <button
@@ -243,7 +179,7 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
         </div>
       </section>
 
-      {/* 4 Main Action Pillars */}
+      {/* 3 Core Pillars */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Card 1: LV & Passagem de Turno */}
         <section className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
@@ -312,169 +248,13 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
           </div>
         </section>
 
-        {/* Card 2: Manutenção & Avarias */}
-        <section className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
-                <Wrench className="h-4.5 w-4.5 text-rose-500" />
-                Manutenção & Avarias ({openIssues.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => onNavigate('operacoes', 'manutencao')}
-                className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:underline dark:text-amber-400"
-              >
-                Gerir Avarias
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {openIssues.length === 0 ? (
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                Todos os equipamentos operacionais (0 avarias abertas).
-              </div>
-            ) : (
-              <div className="mt-3 space-y-2">
-                {criticalIssuesCount > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
-                    <AlertTriangle className="h-3 w-3" />
-                    {criticalIssuesCount} equipamento(s) parado(s) / crítico(s)
-                  </span>
-                )}
-                {openIssues.slice(0, 3).map((i) => (
-                  <div
-                    key={i.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-bold text-slate-900 dark:text-white">
-                        {i.equipamento}{' '}
-                        <span className="text-[10px] font-normal text-slate-500">
-                          ({i.zona})
-                        </span>
-                      </div>
-                      <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                        {i.descricao}
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
-                      {i.numeroChamado ? `#${i.numeroChamado}` : 'Sem chamado'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Card 3: HACCP, Cofre & Pausas (McEscala) */}
-        <section className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
-                <Droplets className="h-4.5 w-4.5 text-sky-500" />
-                HACCP, Cofre & Pausas (McEscala)
-              </h3>
-              <button
-                type="button"
-                onClick={() => onNavigate('operacoes', 'haccp')}
-                className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:underline dark:text-amber-400"
-              >
-                Abrir Operações
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {/* Quick Handwash Strip */}
-            <div
-              className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
-                hwMeta.status === 'OK'
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
-                  : hwMeta.status === 'OVERDUE'
-                    ? 'border-rose-300 bg-rose-50 text-rose-950 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200'
-                    : 'border-amber-200 bg-amber-50/70 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
-              }`}
-            >
-              <div>
-                <div className="font-extrabold">
-                  Lavagem de Mãos: {hwMeta.label}
-                </div>
-                <div className="text-[11px] opacity-80">
-                  {hwMeta.todayCount} registo(s) hoje · Intervalo{' '}
-                  {operacoesState.handwashIntervalMinutes} min
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleOneClickWash}
-                className="rounded-lg bg-sky-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-sky-500"
-              >
-                Lavagem OK
-              </button>
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => onNavigate('operacoes', 'cofre')}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70"
-              >
-                <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  <Banknote className="h-3.5 w-3.5 text-emerald-500" />
-                  Cofre
-                </div>
-                <div className="font-mono-num mt-0.5 font-extrabold text-slate-900 dark:text-white">
-                  {latestSafe
-                    ? `${latestSafe.discrepancyEur >= 0 ? '+' : ''}${formatCurrency(latestSafe.discrepancyEur)}`
-                    : 'Por contar'}
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('operacoes', 'picagens')}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70"
-              >
-                <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  <Coffee className="h-3.5 w-3.5 text-amber-500" />
-                  Em Pausa
-                </div>
-                <div className="font-mono-num mt-0.5 font-extrabold text-slate-900 dark:text-white">
-                  {clockSummary.onBreak} / {clockSummary.active + clockSummary.onBreak}
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('operacoes', 'haccp')}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70"
-              >
-                <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  Desvios Temp.
-                </div>
-                <div
-                  className={`font-mono-num mt-0.5 font-extrabold ${
-                    todayHaccpAlerts > 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-emerald-600 dark:text-emerald-400'
-                  }`}
-                >
-                  {todayHaccpAlerts > 0 ? `${todayHaccpAlerts} alerta(s)` : '0 OK'}
-                </div>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Card 4: Formações Urgentes & Arcas StockChef */}
+        {/* Card 2: Formações, Equipa & StockChef */}
         <section className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
                 <GraduationCap className="h-4.5 w-4.5 text-sky-500" />
-                Formações de Hoje & Alertas de Arca
+                Formações, Posicionamento & Arcas
               </h3>
               <div className="flex items-center gap-2 text-xs font-bold">
                 <button
@@ -510,10 +290,13 @@ export const HojeDashboardModule: React.FC<HojeDashboardModuleProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
-                <Users className="h-4 w-4 text-sky-500" />
-                <span>
-                  Formação Inicial em dia · {presentStaff.length} presentes hoje
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
+                <span className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-sky-500" />
+                  Formação Inicial em dia · {presentStaff.length} presentes
+                </span>
+                <span className="font-bold text-violet-600 dark:text-violet-400">
+                  {shiftAssignedCount} posicionados
                 </span>
               </div>
             )}

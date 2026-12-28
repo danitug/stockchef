@@ -2,22 +2,15 @@ import {
   AppModuleKey,
   AppStorageState,
   ContainerModel,
-  EquipmentIssue,
   FormacoesModuleState,
-  HaccpEntry,
-  HandwashEntry,
-  InterStoreRequestItem,
   LojaDatabase,
   LvModuleState,
   LvShiftPeriod,
-  OperacoesModuleState,
   PlantaModuleState,
   PlantaPoint,
   PlantaZone,
-  SafeCountEntry,
   StockChefState,
   StoreProfile,
-  TimeClockEntry,
 } from '../types';
 import {
   CONTAINER_IDS,
@@ -38,7 +31,6 @@ import {
   isDefaultTrainerName,
 } from '../data/formacoesSeedData';
 import { createInitialPlantaState } from '../data/plantaSeedData';
-import { createInitialOperacoesState } from '../data/operacoesSeedData';
 
 export const CURRENT_STOCKCHEF_VERSION = 8;
 
@@ -435,90 +427,6 @@ function normalizePlantaState(raw: unknown): PlantaModuleState {
   };
 }
 
-function normalizeOperacoesState(raw: unknown): OperacoesModuleState {
-  const defaults = createInitialOperacoesState();
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return defaults;
-  }
-  const obj = raw as Record<string, unknown>;
-  const pv =
-    obj.previsaoVendas &&
-    typeof obj.previsaoVendas === 'object' &&
-    !Array.isArray(obj.previsaoVendas)
-      ? (obj.previsaoVendas as Record<string, unknown>)
-      : {};
-
-  return {
-    manutencao: Array.isArray(obj.manutencao)
-      ? (obj.manutencao.filter(
-          (i): i is EquipmentIssue =>
-            Boolean(i && typeof i === 'object' && typeof (i as EquipmentIssue).id === 'string')
-        ))
-      : defaults.manutencao,
-    expectedSafeEur:
-      typeof obj.expectedSafeEur === 'number' && Number.isFinite(obj.expectedSafeEur)
-        ? Math.max(0, obj.expectedSafeEur)
-        : defaults.expectedSafeEur,
-    cofre: Array.isArray(obj.cofre)
-      ? (obj.cofre.filter(
-          (c): c is SafeCountEntry =>
-            Boolean(c && typeof c === 'object' && typeof (c as SafeCountEntry).id === 'string')
-        ))
-      : defaults.cofre,
-    handwashIntervalMinutes:
-      obj.handwashIntervalMinutes === 30 ? 30 : 60,
-    handwashLogs: Array.isArray(obj.handwashLogs)
-      ? (obj.handwashLogs.filter(
-          (h): h is HandwashEntry =>
-            Boolean(h && typeof h === 'object' && typeof (h as HandwashEntry).id === 'string')
-        ))
-      : defaults.handwashLogs,
-    haccpLogs: Array.isArray(obj.haccpLogs)
-      ? (obj.haccpLogs.filter(
-          (h): h is HaccpEntry =>
-            Boolean(h && typeof h === 'object' && typeof (h as HaccpEntry).id === 'string')
-        ))
-      : defaults.haccpLogs,
-    picagens: Array.isArray(obj.picagens)
-      ? (obj.picagens.filter(
-          (p): p is TimeClockEntry =>
-            Boolean(p && typeof p === 'object' && typeof (p as TimeClockEntry).id === 'string')
-        ))
-      : defaults.picagens,
-    interStore: Array.isArray(obj.interStore)
-      ? (obj.interStore.filter(
-          (r): r is InterStoreRequestItem =>
-            Boolean(r && typeof r === 'object' && typeof (r as InterStoreRequestItem).id === 'string')
-        ))
-      : defaults.interStore,
-    previsaoVendas: {
-      baseSalesEur:
-        typeof pv.baseSalesEur === 'number' && Number.isFinite(pv.baseSalesEur)
-          ? Math.max(0, pv.baseSalesEur)
-          : defaults.previsaoVendas.baseSalesEur,
-      activeEventTags: Array.isArray(pv.activeEventTags)
-        ? pv.activeEventTags.filter((t): t is string => typeof t === 'string')
-        : defaults.previsaoVendas.activeEventTags,
-      scheduledHours:
-        typeof pv.scheduledHours === 'number' && Number.isFinite(pv.scheduledHours)
-          ? Math.max(1, pv.scheduledHours)
-          : defaults.previsaoVendas.scheduledHours,
-      hourlyLaborCostEur:
-        typeof pv.hourlyLaborCostEur === 'number' && Number.isFinite(pv.hourlyLaborCostEur)
-          ? Math.max(0, pv.hourlyLaborCostEur)
-          : defaults.previsaoVendas.hourlyLaborCostEur,
-      targetSpmhEur:
-        typeof pv.targetSpmhEur === 'number' && Number.isFinite(pv.targetSpmhEur)
-          ? Math.max(1, pv.targetSpmhEur)
-          : defaults.previsaoVendas.targetSpmhEur,
-      maxLaborPct:
-        typeof pv.maxLaborPct === 'number' && Number.isFinite(pv.maxLaborPct)
-          ? Math.max(1, pv.maxLaborPct)
-          : defaults.previsaoVendas.maxLaborPct,
-    },
-  };
-}
-
 export function createInitialLojaDatabase(): LojaDatabase {
   const stockchef = createInitialStorageState();
   const active =
@@ -533,7 +441,6 @@ export function createInitialLojaDatabase(): LojaDatabase {
       lv: createInitialLvState(),
       formacoes: createInitialFormacoesState(),
       planta: createInitialPlantaState(),
-      operacoes: createInitialOperacoesState(),
     },
   };
 }
@@ -542,8 +449,7 @@ export function wrapStockChefState(
   stockchef: StockChefState,
   existingLv?: LvModuleState,
   existingFormacoes?: FormacoesModuleState,
-  existingPlanta?: PlantaModuleState,
-  existingOperacoes?: OperacoesModuleState
+  existingPlanta?: PlantaModuleState
 ): LojaDatabase {
   const migrated = migrateStockChefState(stockchef);
   const active =
@@ -563,9 +469,6 @@ export function wrapStockChefState(
       planta: existingPlanta
         ? normalizePlantaState(existingPlanta)
         : createInitialPlantaState(),
-      operacoes: existingOperacoes
-        ? normalizeOperacoesState(existingOperacoes)
-        : createInitialOperacoesState(),
     },
   };
 }
@@ -632,9 +535,6 @@ export function normalizeModuleState<K extends AppModuleKey>(
     }
     case 'planta': {
       return normalizePlantaState(raw) as LojaDatabase['modules'][K];
-    }
-    case 'operacoes': {
-      return normalizeOperacoesState(raw) as LojaDatabase['modules'][K];
     }
     default: {
       const _exhaustive: never = moduleKey;
@@ -715,7 +615,6 @@ export function normalizeToLojaDatabase(raw: unknown): LojaDatabase | null {
           lv,
           formacoes,
           planta: normalizePlantaState(modules.planta),
-          operacoes: normalizeOperacoesState(modules.operacoes),
         },
       };
     }

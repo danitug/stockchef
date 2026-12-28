@@ -7,7 +7,6 @@ import {
   Map,
   RotateCcw,
   Store,
-  Wrench,
   X,
 } from 'lucide-react';
 import { AppNavKey } from '../types';
@@ -19,7 +18,6 @@ interface SidebarProps {
   onCloseMobile: () => void;
   lvOverdueCount: number;
   formacoesSuggestionCount: number;
-  operacoesAlertCount?: number;
   lojaNome: string;
   onResetDemoData?: () => void;
 }
@@ -31,7 +29,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   lvOverdueCount,
   formacoesSuggestionCount,
-  operacoesAlertCount = 0,
   lojaNome,
   onResetDemoData,
 }) => {
@@ -106,20 +103,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       activeIconBg:
         'bg-violet-500/25 text-violet-300 dark:bg-violet-500/25 dark:text-violet-300',
       indicator: 'bg-violet-400',
-    },
-    {
-      key: 'operacoes',
-      label: 'Operações & Escala',
-      subtitle: 'Avarias, Cofre, HACCP & Faltas',
-      icon: <Wrench className="h-4 w-4" />,
-      accentIcon:
-        'bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-400 dark:ring-rose-500/25',
-      activeIconBg:
-        'bg-rose-500/25 text-rose-300 dark:bg-rose-500/25 dark:text-rose-300',
-      indicator: 'bg-rose-400',
-      badge: operacoesAlertCount > 0 ? operacoesAlertCount : undefined,
-      badgeClass:
-        'bg-rose-500 text-white shadow-xs dark:bg-rose-500 dark:text-white',
     },
   ];
 

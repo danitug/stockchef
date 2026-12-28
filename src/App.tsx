@@ -11,7 +11,6 @@ import { isSupabaseConfigured } from './lib/supabaseClient';
 import { getLvOverdueCount } from './components/lv/lvHelpers';
 import { buildTrainingSuggestions } from './components/formacoes/formacoesHelpers';
 import { AppModuleKey, AppNavKey } from './types';
-import type { OperacoesSubTab } from './components/operacoes/OperacoesModule';
 
 const HojeDashboardModule = lazy(
   () => import('./components/HojeDashboardModule')
@@ -30,9 +29,6 @@ const PlantaModule = lazy(() =>
     default: m.PlantaModule,
   }))
 );
-const OperacoesModule = lazy(
-  () => import('./components/operacoes/OperacoesModule')
-);
 const AiAssistantModal = lazy(() => import('./components/AiAssistantModal'));
 
 const MODULE_LABELS: Record<AppModuleKey, string> = {
@@ -40,7 +36,6 @@ const MODULE_LABELS: Record<AppModuleKey, string> = {
   lv: 'LV — Volta de Gerente',
   formacoes: 'Formações',
   planta: 'Planta da Loja',
-  operacoes: 'Operações & Escala',
 };
 
 interface ToastMessage {
@@ -102,14 +97,10 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
     updateFormacoesState,
     plantaState,
     updatePlantaState,
-    operacoesState,
-    updateOperacoesState,
     resetAllDemoModules,
   } = useStoreProfiles();
 
   const [activeModule, setActiveModule] = useState<AppNavKey>('hoje');
-  const [operacoesInitialTab, setOperacoesInitialTab] =
-    useState<OperacoesSubTab>('manutencao');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -182,11 +173,6 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
     () => buildTrainingSuggestions(formacoesState).length,
     [formacoesState]
   );
-  const operacoesAlertCount = useMemo(
-    () =>
-      operacoesState.manutencao.filter((i) => i.estado !== 'resolvido').length,
-    [operacoesState.manutencao]
-  );
 
   return (
     <div className="app-bg flex min-h-screen text-slate-900 dark:text-slate-100">
@@ -197,7 +183,6 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
         onCloseMobile={() => setMobileMenuOpen(false)}
         lvOverdueCount={lvOverdueCount}
         formacoesSuggestionCount={formacoesSuggestionCount}
-        operacoesAlertCount={operacoesAlertCount}
         lojaNome={activeProfile.nome}
         onResetDemoData={import.meta.env.DEV ? handleResetDemoData : undefined}
       />
@@ -271,11 +256,8 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
                 kpis={kpis}
                 lvState={lvState}
                 formacoesState={formacoesState}
-                operacoesState={operacoesState}
-                onNavigate={(target, opTab) => {
-                  if (opTab) setOperacoesInitialTab(opTab);
-                  setActiveModule(target);
-                }}
+                plantaState={plantaState}
+                onNavigate={(target) => setActiveModule(target)}
                 onResolveHandoverNote={(noteId) => {
                   updateLvState((prev) => ({
                     ...prev,
@@ -285,16 +267,9 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
                   }));
                   showToast('success', 'Nota de passagem marcada como resolvida.');
                 }}
-                onQuickHandwashLog={(entry) =>
-                  updateOperacoesState((prev) => ({
-                    ...prev,
-                    handwashLogs: [entry, ...prev.handwashLogs],
-                  }))
-                }
                 onOpenAiAssistant={
                   isSupabaseConfigured ? () => setAiModalOpen(true) : undefined
                 }
-                onToast={showToast}
               />
             </main>
           )}
@@ -353,41 +328,6 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
                 onUpdatePlanta={updatePlantaState}
                 onUpdateLv={updateLvState}
                 onUpdateFormacoes={updateFormacoesState}
-                onToast={showToast}
-              />
-            </main>
-          )}
-
-          {activeModule === 'operacoes' && (
-            <main className="flex-1">
-              <OperacoesModule
-                key={`ops-${operacoesInitialTab}`}
-                operacoesState={operacoesState}
-                lvState={lvState}
-                formacoesState={formacoesState}
-                currentStockChefVPico={activeProfile.params.vPico}
-                initialTab={operacoesInitialTab}
-                onUpdateOperacoes={updateOperacoesState}
-                onUpdateFormacoes={updateFormacoesState}
-                onAssignStaffToStation={(shift, stationId, staffId) => {
-                  updatePlantaState((prev) => {
-                    const prevShift = prev.shiftAssignments?.[shift] || {};
-                    const cleaned: Record<string, string[]> = {};
-                    for (const [st, ids] of Object.entries(prevShift)) {
-                      cleaned[st] = ids.filter((id) => id !== staffId);
-                    }
-                    cleaned[stationId] = [...(cleaned[stationId] || []), staffId];
-                    return {
-                      ...prev,
-                      shiftAssignments: {
-                        almoco: prev.shiftAssignments?.almoco || {},
-                        jantar: prev.shiftAssignments?.jantar || {},
-                        [shift]: cleaned,
-                      },
-                    };
-                  });
-                }}
-                onApplySalesToStockChef={(vPico) => updateParams({ vPico })}
                 onToast={showToast}
               />
             </main>

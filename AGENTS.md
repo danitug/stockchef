@@ -13,7 +13,7 @@ Regras carregadas automaticamente em todas as conversas neste repositório.
 ## Arquitetura dos Módulos
 O estado global da loja vive em `src/types.ts` (`LojaDatabase`), gerido por `src/hooks/useStoreProfiles.ts`, normalizado em `src/storage/normalize.ts` e persistido em Supabase (`src/storage/supabaseAdapter.ts`, chaves `${lojaKey}:<moduleKey>`).
 
-0. **Hoje na Loja** (`src/components/HojeDashboardModule.tsx`): resumo executivo de 10 segundos ao abrir a aplicação (notas de passagem e críticos LV, avarias abertas, lavagem de mãos HACCP 1-clique, cofre, pausas, formação inicial urgente e alertas de arcas do StockChef).
+0. **Hoje na Loja** (`src/components/HojeDashboardModule.tsx`): resumo executivo de 10 segundos ao abrir a aplicação (notas de passagem e críticos LV, formação inicial urgente, posicionamento de turno e alertas de arcas do StockChef).
 1. **StockChef** (`src/components/StockChefModule.tsx`): recipientes, pistolas, arcas e regressão linear das folhas OCR.
 2. **LV — Volta de Gerente** (`src/components/lv/`): radar de verificação por recência, passagem de turno e objetivos semanais.
 3. **Formações** (`src/components/formacoes/`):
@@ -26,13 +26,7 @@ O estado global da loja vive em `src/types.ts` (`LojaDatabase`), gerido por `src
      - **Mapa LV**: integrado **apenas com LV** (ignorar StockChef e Formações no mapa de zonas). Ao verificar um ponto no drawer (`PlantaZoneDrawer.tsx`), o botão passa a mostrar **Verificado** (com opção *Desfazer* no turno ativo). O hover funciona tanto nos polígonos como nos pins/nomes.
      - **Postos · Confiança** (`PlantaStationsView.tsx`): mostra todos os postos e a percentagem da equipa em nível 3 (*Confiança*), com vista **Cartões** e vista **Ver no Mapa** (bolinhas arrastáveis guardadas em `plantaState.stationPins`).
      - **Posicionar Turno** (`PlantaShiftPositioningView.tsx`): posicionamento dos colaboradores presentes por posto no pico (Almoço/Jantar, guardado em `plantaState.shiftAssignments`), com auto-posicionamento, alerta de formando nível `0/1` sem treinador oficial ao lado e cópia para WhatsApp.
-5. **Operações & Escala (McEscala)** (`src/components/operacoes/`, módulo `operacoes`):
-   - **Manutenção & Avarias** (`MaintenanceTab.tsx`): equipamentos parados/limitados, foto comprimida, nº de chamado técnico e estados (*Por abrir → Chamado aberto → Resolvido*).
-   - **Cofre** (`SafeCountTab.tsx`): contagem de notas, moedas e rolos/gavetas com semáforo automático de diferença (OK ≤ 0,50€, Aviso ≤ 5,00€).
-   - **HACCP & Lavagem de Mãos** (`HaccpHandwashTab.tsx`): temporizador 30/60 min de lavagem de mãos + registo de temperaturas críticas McDonald's e checklists rápidas.
-   - **Picagens, Pausas & Simulador de Faltas** (`TimeClockAbsenceTab.tsx`): controlo de entradas/pausas do turno e simulador inteligente de faltas (Opções A/B/C cruzadas com a matriz de competências e treinadores oficiais).
-   - **Vendas/SPMH & Entre Lojas** (`SalesInterStoreTab.tsx`): previsão de vendas com etiquetas de eventos McEscala, cálculo de SPMH e % Mão de Obra (com botão 1-clique para atualizar `V_pico` do StockChef) e pedidos de trocos/pessoal entre restaurantes.
-6. **Assistente IA** (`src/components/AiAssistantModal.tsx`): além do chat contextual, suporta importação estruturada por Foto/PDF (com cartão de confirmação) de horários diários para `presentStaffIds` e de folhas *Abastecimento 24/2 e Ambientação* para `importOcrSheet`.
+5. **Assistente IA** (`src/components/AiAssistantModal.tsx`): além do chat contextual, suporta importação estruturada por Foto/PDF ou **Ctrl+V** de prints (listener global em `window` enquanto o modal está aberto, com cartão de confirmação) de horários diários para `presentStaffIds` e de folhas *Abastecimento 24/2 e Ambientação* para `importOcrSheet`.
 
 ## Fluxo de Trabalho e Deploy Automático
 - Sempre que fizeres alterações ao código:

@@ -10,7 +10,6 @@ import {
   LvModuleState,
   OcrProductDayValue,
   OcrSheetDay,
-  OperacoesModuleState,
   PlantaModuleState,
   ProductConfig,
   SaveStatus,
@@ -19,7 +18,6 @@ import {
 import { createDefaultProfile, generateId } from '../data/ocrSeedData';
 import { createInitialLvState } from '../data/lvSeedData';
 import { createInitialFormacoesState } from '../data/formacoesSeedData';
-import { createInitialOperacoesState } from '../data/operacoesSeedData';
 import { createStorageAdapter } from '../storage';
 import { MODULE_KEYS, ModuleVersions } from '../storage/types';
 import {
@@ -112,7 +110,6 @@ function emptyVersions(): ModuleVersions {
     lv: null,
     formacoes: null,
     planta: null,
-    operacoes: null,
   };
 }
 
@@ -936,8 +933,7 @@ export function useStoreProfiles() {
           nextState as AppStorageState,
           prevDb.modules.lv,
           prevDb.modules.formacoes,
-          prevDb.modules.planta,
-          prevDb.modules.operacoes
+          prevDb.modules.planta
         );
         dirtyKeys = ['stockchef'];
       }
@@ -1008,25 +1004,6 @@ export function useStoreProfiles() {
     [scheduleModuleSave]
   );
 
-  // Module 5 — Operações & McEscala state updater
-  const updateOperacoesState = useCallback(
-    (updater: (prev: OperacoesModuleState) => OperacoesModuleState) => {
-      const prevDb = dbRef.current;
-      const nextDb: LojaDatabase = {
-        ...prevDb,
-        updatedAt: new Date().toISOString(),
-        modules: {
-          ...prevDb.modules,
-          operacoes: updater(prevDb.modules.operacoes),
-        },
-      };
-      dbRef.current = nextDb;
-      setDb(nextDb);
-      scheduleModuleSave('operacoes');
-    },
-    [scheduleModuleSave]
-  );
-
   const resetAllDemoModules = useCallback(() => {
     if (!import.meta.env.DEV) return;
     const prevDb = dbRef.current;
@@ -1037,14 +1014,12 @@ export function useStoreProfiles() {
         ...prevDb.modules,
         lv: createInitialLvState(),
         formacoes: createInitialFormacoesState(),
-        operacoes: createInitialOperacoesState(),
       },
     };
     dbRef.current = nextDb;
     setDb(nextDb);
     scheduleModuleSave('lv');
     scheduleModuleSave('formacoes');
-    scheduleModuleSave('operacoes');
   }, [scheduleModuleSave]);
 
   return {
@@ -1088,8 +1063,6 @@ export function useStoreProfiles() {
     updateFormacoesState,
     plantaState: db.modules.planta,
     updatePlantaState,
-    operacoesState: db.modules.operacoes,
-    updateOperacoesState,
     resetAllDemoModules,
   };
 }

@@ -38,7 +38,6 @@ function emptyVersions(): ModuleVersions {
     lv: null,
     formacoes: null,
     planta: null,
-    operacoes: null,
   };
 }
 
@@ -62,7 +61,6 @@ function buildDbFromRows(rows: DbRow[], lojaKey: string): LoadModulesResult {
   const lvRow = rowByModule.get('lv');
   const formacoesRow = rowByModule.get('formacoes');
   const plantaRow = rowByModule.get('planta');
-  const operacoesRow = rowByModule.get('operacoes');
 
   const stockchef = stockchefRow
     ? normalizeModuleState('stockchef', stockchefRow.payload)
@@ -76,9 +74,6 @@ function buildDbFromRows(rows: DbRow[], lojaKey: string): LoadModulesResult {
   const planta = plantaRow
     ? normalizeModuleState('planta', plantaRow.payload)
     : defaults.modules.planta;
-  const operacoes = operacoesRow
-    ? normalizeModuleState('operacoes', operacoesRow.payload)
-    : defaults.modules.operacoes;
 
   for (const key of MODULE_KEYS) {
     const r = rowByModule.get(key);
@@ -103,7 +98,6 @@ function buildDbFromRows(rows: DbRow[], lojaKey: string): LoadModulesResult {
         lv,
         formacoes,
         planta,
-        operacoes,
       },
     },
     versions,
@@ -146,7 +140,6 @@ export function createSupabaseAdapter(): StorageAdapter {
             lv: local.updatedAt,
             formacoes: local.updatedAt,
             planta: local.updatedAt,
-            operacoes: local.updatedAt,
           },
         };
       }
