@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ChefHat,
   ClipboardCheck,
+  Clock,
   GraduationCap,
   LayoutDashboard,
   Map,
@@ -78,6 +79,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: lvOverdueCount > 0 ? lvOverdueCount : undefined,
       badgeClass:
         'bg-rose-500 text-white shadow-xs dark:bg-rose-500 dark:text-white',
+    },
+    {
+      key: 'checklist_hora',
+      label: 'Checklist por Hora',
+      subtitle: 'Painel tablet · Modo Demo',
+      icon: <Clock className="h-4 w-4" />,
+      accentIcon:
+        'bg-teal-50 text-teal-600 ring-1 ring-teal-200/70 dark:bg-teal-500/15 dark:text-teal-400 dark:ring-teal-500/25',
+      activeIconBg:
+        'bg-teal-500/25 text-teal-300 dark:bg-teal-500/25 dark:text-teal-300',
+      indicator: 'bg-teal-400',
     },
     {
       key: 'formacoes',

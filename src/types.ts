@@ -95,7 +95,7 @@ export type AppModuleKey =
   | 'formacoes'
   | 'planta';
 
-export type AppNavKey = 'hoje' | AppModuleKey;
+export type AppNavKey = 'hoje' | 'checklist_hora' | AppModuleKey;
 
 // ============================================================
 // MÓDULO 2 — LV (Volta de Gerente de Turno)

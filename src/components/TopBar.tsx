@@ -5,6 +5,7 @@ import {
   ChefHat,
   ChevronDown,
   ClipboardCheck,
+  Clock,
   Cloud,
   Database,
   Download,
@@ -172,6 +173,14 @@ export const TopBar: React.FC<TopBarProps> = ({
       icon: <ClipboardCheck className="h-5 w-5" />,
       badgeBg:
         'bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-emerald-500/25 ring-1 ring-emerald-300/40',
+    },
+    checklist_hora: {
+      title: 'Checklist por Hora',
+      accent: 'Demo',
+      sub: 'Painel tablet-first por hora integrado com a planta da loja e simulador de relógio',
+      icon: <Clock className="h-5 w-5" />,
+      badgeBg:
+        'bg-gradient-to-br from-teal-400 to-cyan-600 text-white shadow-teal-500/25 ring-1 ring-teal-300/40',
     },
     formacoes: {
       title: 'Formações',

@@ -29,6 +29,9 @@ const PlantaModule = lazy(() =>
     default: m.PlantaModule,
   }))
 );
+const HourlyChecklistModule = lazy(
+  () => import('./components/checklist/HourlyChecklistModule')
+);
 const AiAssistantModal = lazy(() => import('./components/AiAssistantModal'));
 
 const MODULE_LABELS: Record<AppModuleKey, string> = {
@@ -304,6 +307,15 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
                 lvState={lvState}
                 userEmail={userEmail}
                 onUpdate={updateLvState}
+                onToast={showToast}
+              />
+            </main>
+          )}
+
+          {activeModule === 'checklist_hora' && (
+            <main className="flex-1">
+              <HourlyChecklistModule
+                plantaState={plantaState}
                 onToast={showToast}
               />
             </main>
