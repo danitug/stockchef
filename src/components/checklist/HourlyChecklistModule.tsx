@@ -6,13 +6,19 @@ import {
   Clock,
   Filter,
   MapPin,
+  Maximize2,
+  Menu,
+  Minimize2,
   Minus,
+  Moon,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sun,
   X,
 } from 'lucide-react';
 import { PlantaModuleState } from '../../types';
+import { ThemeMode } from '../../hooks/useStoreProfiles';
 import {
   DEMO_HOURLY_TASKS,
   HOURLY_SLOTS,
@@ -28,6 +34,10 @@ import {
 
 interface HourlyChecklistModuleProps {
   plantaState: PlantaModuleState;
+  lojaNome: string;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  onOpenSidebar: () => void;
   onToast?: (type: 'success' | 'error', text: string) => void;
 }
 
@@ -55,10 +65,23 @@ function getRealTimeInfo(): { hour: number; minute: number; hhmm: string } {
 
 export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
   plantaState,
+  lojaNome,
+  theme,
+  onToggleTheme,
+  onOpenSidebar,
+  onToast,
 }) => {
   const [realTime, setRealTime] = useState(getRealTimeInfo);
   const [simulatedHour, setSimulatedHour] = useState<number | null>(null);
   const [demoBarOpen, setDemoBarOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    Boolean(
+      typeof document !== 'undefined' &&
+        (document.fullscreenElement ||
+          (document as Document & { webkitFullscreenElement?: Element })
+            .webkitFullscreenElement)
+    )
+  );
 
   const effectiveHour = clampShiftHour(
     simulatedHour !== null ? simulatedHour : realTime.hour
@@ -85,6 +108,58 @@ export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
     const id = window.setInterval(() => setRealTime(getRealTimeInfo()), 30000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Track browser fullscreen state
+  useEffect(() => {
+    const syncFs = () => {
+      const fsEl =
+        document.fullscreenElement ||
+        (document as Document & { webkitFullscreenElement?: Element })
+          .webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl));
+    };
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      document.removeEventListener('webkitfullscreenchange', syncFs);
+    };
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const rootEl = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    const activeFs = doc.fullscreenElement || doc.webkitFullscreenElement;
+
+    try {
+      if (activeFs) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+      } else if (rootEl.requestFullscreen) {
+        await rootEl.requestFullscreen({ navigationUI: 'hide' });
+      } else if (rootEl.webkitRequestFullscreen) {
+        await rootEl.webkitRequestFullscreen();
+      } else {
+        onToast?.(
+          'error',
+          'Este browser bloqueia ecrã inteiro direto. Usa "Adicionar ao ecrã principal" no menu do browser para abrir sem barra.'
+        );
+      }
+    } catch {
+      onToast?.(
+        'error',
+        'Não foi possível ativar ecrã inteiro. No tablet, instala a app ("Adicionar ao ecrã principal") para abrir sem a barra do Google.'
+      );
+    }
+  };
 
   // Follow simulated hour when user changes simulator
   useEffect(() => {
@@ -354,17 +429,36 @@ export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 sm:px-5 lg:h-[calc(100vh-116px)] lg:overflow-hidden">
-      {/* TOP BAR: Shift Progress + Discreet Demo Clock Simulator */}
+    <div className="flex min-h-dvh w-full flex-col gap-2.5 bg-slate-100/80 p-2.5 dark:bg-slate-950 md:h-dvh md:overflow-hidden sm:p-3">
+      {/* TOP BAR: Menu (Sidebar) + Shift Progress + Demo Clock + Fullscreen */}
       <div className="shrink-0 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
-          {/* Left: Global progress + overdue pill */}
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
+          {/* Left: Sidebar Menu Button + Store Title + Global Progress */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={onOpenSidebar}
+              aria-label="Abrir menu de módulos"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-800 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <Menu className="h-4 w-4 text-amber-500" />
+              <span className="hidden sm:inline">Menu</span>
+            </button>
+
+            <div className="hidden border-r border-slate-200 pr-3 dark:border-slate-800 xl:block">
+              <div className="text-xs font-extrabold leading-tight text-slate-900 dark:text-white">
+                Checklist por Hora
+              </div>
+              <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                {lojaNome} · Demo
+              </div>
+            </div>
+
             <div className="flex items-center gap-2.5">
-              <span className="font-mono-num text-xl font-black text-slate-900 dark:text-white">
+              <span className="font-mono-num text-lg font-black text-slate-900 dark:text-white sm:text-xl">
                 {shiftStats.pct}%
               </span>
-              <div className="w-28 sm:w-36">
+              <div className="w-24 sm:w-32">
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
@@ -390,7 +484,7 @@ export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
                     prev === 'overdue' ? 'hour' : 'overdue'
                   )
                 }
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
                   viewFilter === 'overdue'
                     ? 'bg-rose-600 text-white shadow-sm'
                     : 'bg-rose-100 text-rose-800 hover:bg-rose-200 dark:bg-rose-500/20 dark:text-rose-200'
@@ -400,30 +494,69 @@ export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
                 {shiftStats.overdueList.length} Em Atraso
               </button>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 px-3 py-1.5 text-xs font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-100 px-3 text-xs font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Sem atrasos
               </span>
             )}
           </div>
 
-          {/* Right: Discreet Demo / Simulate Time Toggle */}
-          <div className="flex items-center gap-2">
+          {/* Right: Demo Clock + Theme + True Fullscreen Button */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setDemoBarOpen((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
                 simulatedHour !== null
                   ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-xs dark:border-amber-500/60 dark:bg-amber-500/20 dark:text-amber-200'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
               }`}
             >
-              <Clock className="h-3.5 w-3.5 text-amber-500" />
+              <Clock className="h-4 w-4 text-amber-500" />
               <span className="font-mono-num">{activeClockLabel}</span>
-              <span className="hidden text-[10px] font-extrabold uppercase opacity-75 sm:inline">
-                {simulatedHour !== null ? '· Demo Simulada' : '· Hora Real'}
+              <span className="hidden text-[10px] font-extrabold uppercase opacity-75 lg:inline">
+                {simulatedHour !== null ? '· Simulada' : '· Real'}
               </span>
               <SlidersHorizontal className="h-3.5 w-3.5 opacity-70" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label="Alternar modo claro/escuro"
+              title="Alternar modo claro/escuro"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleToggleFullscreen()}
+              aria-label={
+                isFullscreen ? 'Sair do ecrã inteiro' : 'Abrir em ecrã inteiro'
+              }
+              className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+                isFullscreen
+                  ? 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-700 dark:text-white'
+                  : 'bg-amber-500 text-slate-950 shadow-xs hover:bg-amber-400'
+              }`}
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sair</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Ecrã Inteiro</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -592,10 +725,10 @@ export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
         </div>
       </div>
 
-      {/* MAIN SPLIT WORKSPACE (Tablet Landscape: Map Left ~55% | Tasks Right ~45%) */}
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-12">
+      {/* MAIN SPLIT WORKSPACE (Tablet Landscape from 768px+: Map Left ~58% | Tasks Right ~42%) */}
+      <div className="grid min-h-0 flex-1 gap-2.5 md:grid-cols-12">
         {/* LEFT COLUMN: Interactive Floor Plan */}
-        <section className="flex min-h-0 flex-col gap-2 lg:col-span-7">
+        <section className="flex min-h-0 flex-col gap-2 md:col-span-7">
           <div className="min-h-0 flex-1">
             <HourlyPlantaCanvas
               plantaState={plantaState}
@@ -645,7 +778,7 @@ export const HourlyChecklistModule: React.FC<HourlyChecklistModuleProps> = ({
         </section>
 
         {/* RIGHT COLUMN: Scrollable 1-Tap Task List */}
-        <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 shadow-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/90 lg:col-span-5">
+        <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 shadow-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/90 md:col-span-5">
           {/* Task Column Header */}
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 px-4 py-3 dark:border-slate-800">
             <div>

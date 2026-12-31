@@ -177,6 +177,8 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
     [formacoesState]
   );
 
+  const isTabletKiosk = activeModule === 'checklist_hora';
+
   return (
     <div className="app-bg flex min-h-screen text-slate-900 dark:text-slate-100">
       <Sidebar
@@ -188,31 +190,34 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
         formacoesSuggestionCount={formacoesSuggestionCount}
         lojaNome={activeProfile.nome}
         onResetDemoData={import.meta.env.DEV ? handleResetDemoData : undefined}
+        forceDrawer={isTabletKiosk}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar
-          activeModule={activeModule}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          profiles={state.profiles}
-          activeProfile={activeProfile}
-          theme={theme}
-          storageLabel={storageLabel}
-          saveStatus={saveStatus}
-          onToggleTheme={toggleTheme}
-          onSwitchProfile={switchProfile}
-          onOpenProfileModal={() => setProfileModalOpen(true)}
-          onExportJSON={handleExportJSON}
-          onImportJSON={handleImportJSON}
-          onResetOrigin={handleResetOrigin}
-          userEmail={userEmail}
-          onSignOut={onSignOut}
-          pendingSyncCount={pendingSyncCount}
-          onRetrySync={retryPendingSaves}
-          onOpenAiAssistant={
-            isSupabaseConfigured ? () => setAiModalOpen(true) : undefined
-          }
-        />
+        {!isTabletKiosk && (
+          <TopBar
+            activeModule={activeModule}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            profiles={state.profiles}
+            activeProfile={activeProfile}
+            theme={theme}
+            storageLabel={storageLabel}
+            saveStatus={saveStatus}
+            onToggleTheme={toggleTheme}
+            onSwitchProfile={switchProfile}
+            onOpenProfileModal={() => setProfileModalOpen(true)}
+            onExportJSON={handleExportJSON}
+            onImportJSON={handleImportJSON}
+            onResetOrigin={handleResetOrigin}
+            userEmail={userEmail}
+            onSignOut={onSignOut}
+            pendingSyncCount={pendingSyncCount}
+            onRetrySync={retryPendingSaves}
+            onOpenAiAssistant={
+              isSupabaseConfigured ? () => setAiModalOpen(true) : undefined
+            }
+          />
+        )}
 
         {conflictedModules.length > 0 && (
           <div
@@ -316,6 +321,10 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
             <main className="flex-1">
               <HourlyChecklistModule
                 plantaState={plantaState}
+                lojaNome={activeProfile.nome}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onOpenSidebar={() => setMobileMenuOpen(true)}
                 onToast={showToast}
               />
             </main>
@@ -346,16 +355,18 @@ function AuthenticatedApp({ userEmail, onSignOut }: AuthenticatedAppProps) {
           )}
         </Suspense>
 
-        <footer className="no-print border-t border-slate-200/80 bg-white/70 py-3 text-center text-xs text-slate-400 backdrop-blur-xs dark:border-slate-800/80 dark:bg-slate-900/60">
-          Modo ativo:{' '}
-          <strong className="font-semibold text-slate-600 dark:text-slate-300">
-            {storageLabel}
-          </strong>{' '}
-          · Schema v{db.schemaVersion} · Loja:{' '}
-          <strong className="font-semibold text-slate-600 dark:text-slate-300">
-            {activeProfile.nome}
-          </strong>
-        </footer>
+        {!isTabletKiosk && (
+          <footer className="no-print border-t border-slate-200/80 bg-white/70 py-3 text-center text-xs text-slate-400 backdrop-blur-xs dark:border-slate-800/80 dark:bg-slate-900/60">
+            Modo ativo:{' '}
+            <strong className="font-semibold text-slate-600 dark:text-slate-300">
+              {storageLabel}
+            </strong>{' '}
+            · Schema v{db.schemaVersion} · Loja:{' '}
+            <strong className="font-semibold text-slate-600 dark:text-slate-300">
+              {activeProfile.nome}
+            </strong>
+          </footer>
+        )}
       </div>
 
       <ProfileModal

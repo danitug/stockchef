@@ -99,16 +99,16 @@ export const HourlyPlantaCanvas: React.FC<HourlyPlantaCanvasProps> = ({
     : null;
 
   return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-950 shadow-md dark:border-slate-800">
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-950 p-1.5 shadow-md dark:border-slate-800">
       <div
-        className="relative max-h-full w-full select-none"
+        className="relative inline-flex max-h-full max-w-full items-center justify-center select-none"
         onClick={() => onSelectZone(null)}
       >
         <img
           src={imageSrc}
           alt="Planta da loja — Checklist por Hora"
           draggable={false}
-          className="block max-h-[58vh] w-full object-contain select-none lg:max-h-full"
+          className="block max-h-[44vh] max-w-full rounded-lg object-contain select-none md:max-h-[calc(100dvh-190px)]"
         />
 
         {/* SVG Polygon Overlay */}

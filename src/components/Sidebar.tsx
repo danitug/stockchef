@@ -21,6 +21,7 @@ interface SidebarProps {
   formacoesSuggestionCount: number;
   lojaNome: string;
   onResetDemoData?: () => void;
+  forceDrawer?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -32,6 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   formacoesSuggestionCount,
   lojaNome,
   onResetDemoData,
+  forceDrawer = false,
 }) => {
   const navItems: Array<{
     key: AppNavKey;
@@ -143,7 +145,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          className={`rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 ${
+            forceDrawer ? '' : 'lg:hidden'
+          }`}
           aria-label="Fechar menu"
         >
           <X className="h-4 w-4" />
@@ -227,14 +231,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <aside className="no-print hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-64 lg:shrink-0 lg:border-r lg:border-slate-200 dark:lg:border-slate-800">
-        {sidebarContent}
-      </aside>
+      {/* Desktop sidebar (hidden when module uses full-viewport tablet drawer mode) */}
+      {!forceDrawer && (
+        <aside className="no-print hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-64 lg:shrink-0 lg:border-r lg:border-slate-200 dark:lg:border-slate-800">
+          {sidebarContent}
+        </aside>
+      )}
 
-      {/* Mobile drawer */}
+      {/* Slide-over drawer (mobile, or any viewport when forceDrawer is active) */}
       {mobileOpen && (
-        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className={`no-print fixed inset-0 z-50 flex ${
+            forceDrawer ? '' : 'lg:hidden'
+          }`}
+        >
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={onCloseMobile}
